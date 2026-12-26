@@ -99,20 +99,23 @@ h1, h2, h3, p {
   border-radius: 999px;
 }
 
-.tabs a {
+.tabs a, .tabs .tab {
   padding: 6px 18px;
   font-size: 15px;
   font-weight: 500;
   color: var(--ink-2);
   border-radius: 999px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.tabs a:hover {
+.tabs a:hover, .tabs .tab:hover {
   color: var(--ink);
 }
 
-.tabs a.active {
+.tabs a.active, .tabs .tab.active {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(20, 20, 19, 0.06), 0 0 0 1px var(--border);
@@ -929,11 +932,49 @@ select {
   border-bottom: 1px solid var(--border);
 }
 
-.select-group {
+.att-more {
+  position: relative;
+}
+
+.att-more summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.att-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.att-more summary:hover, .att-more[open] summary {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.att-more-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 15;
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 28px rgba(20, 20, 19, 0.08);
+  white-space: nowrap;
 }
 
 .toggle {
@@ -959,42 +1000,43 @@ select {
 }
 
 .att-split {
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: 1.65fr 1fr;
+  align-items: center;
 }
 
 #heat {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   text-align: center;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 #heat .corner {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 #heat .axis {
   padding: 6px 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink-2);
 }
 
 #heat .row-axis {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink-2);
   text-align: right;
-  padding-right: 6px;
+  padding-right: 8px;
 }
 
 #heat button {
   padding: 0;
   height: clamp(36px, 4.4vw, 48px);
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   font: inherit;
   cursor: pointer;
   transition: box-shadow 0.1s ease;
@@ -1027,7 +1069,7 @@ select {
   align-items: center;
   justify-content: space-between;
   margin-top: 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -1052,32 +1094,21 @@ select {
   gap: 16px;
 }
 
-.focus-readout {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 14px;
-  color: var(--ink);
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-}
-
-.att-bars b {
-  display: block;
-  font-family: var(--font-sans);
-  font-size: 15px;
+.att-focus-title {
+  font-size: 19px;
   font-weight: 600;
   color: var(--ink);
-  margin-bottom: 12px;
+  letter-spacing: -0.01em;
 }
 
 .att-bars .bars {
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 36px 1fr;
+  margin: 14px 0;
+  font-size: 16px;
 }
 
 .att-bars .bars div {
+  height: 12px;
   background: rgba(20, 20, 19, 0.08);
 }
 

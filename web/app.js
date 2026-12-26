@@ -410,23 +410,32 @@ function heat() {
   const m = h === 'avg'
     ? A[0].map((row, i) => row.map((_, j) => A.reduce((s, a) => s + a[i][j], 0) / A.length))
     : A[h]
-  const labels = a => ['0·S', ...a.map((v, i) => (i + 1) + '·' + v)]
+  const labels = a => ['S', ...a.map(String)]
   const src = labels(x)
   const prefix = labels(y.slice(0, -1))
   const q = t === 'enc' ? src : prefix
   const k = t === 'dec' ? prefix : src
   const grid = $('heat')
 
-  $('sample').textContent = x.join(' ') + ' → ' + y.join(' ')
+  document.querySelectorAll('#att-tabs [data-t]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.t === t)
+  })
 
-  grid.style.gridTemplateColumns = '48px repeat(' + k.length + ', minmax(0, 1fr))'
-  grid.innerHTML = '<span class="corner">Q↓ K→</span>' + k.map(v => '<span class="axis">' + v + '</span>').join('')
+  $('sample').textContent = x.join(' ')
+
+  grid.style.gridTemplateColumns = '36px repeat(' + k.length + ', minmax(0, 1fr))'
+  grid.innerHTML = '<span class="corner"></span>' + k.map(v => '<span class="axis">' + v + '</span>').join('')
   selected = Math.min(selected, q.length - 1)
 
   function select(i) {
     selected = i
     grid.querySelectorAll('button').forEach(el => el.classList.toggle('selected', +el.dataset.r === i))
-    $('bars').innerHTML = '<b>Query ' + q[i] + (t === 'enc' ? '' : ' → 预测 ' + y[i]) + '</b>' + bars(m[i], k)
+    $('focus').textContent = t === 'enc' ? ('位置 ' + q[i] + ' · 主要关注') : ('预测 ' + y[i] + ' · 主要关注')
+    const topIdx = list(k.length)
+      .filter(j => !(t === 'dec' && j > i))
+      .sort((a, b) => m[i][b] - m[i][a])
+      .slice(0, 4)
+    $('bars').innerHTML = bars(topIdx.map(j => m[i][j]), topIdx.map(j => k[j]))
   }
 
   m.forEach((row, i) => {
@@ -436,7 +445,7 @@ function heat() {
       const masked = t === 'dec' && j > i
       el.dataset.r = i
       el.dataset.c = j
-      el.title = 'Q ' + q[i] + ' → K ' + k[j] + (masked ? ' · 屏蔽' : '')
+      el.title = q[i] + ' → ' + k[j] + (masked ? ' · 屏蔽' : '')
       el.setAttribute('aria-label', el.title)
       if (masked) {
         el.className = 'mask'
@@ -446,7 +455,6 @@ function heat() {
       }
       el.textContent = masked ? '×' : ($('values').checked ? v.toFixed(2) : '')
       el.onfocus = el.onmouseenter = () => {
-        $('focus').textContent = el.title
         grid.querySelectorAll('button').forEach(a => a.classList.toggle('glow', +a.dataset.r === i || +a.dataset.c === j))
       }
       el.onclick = () => { el.onfocus(); select(i) }
@@ -454,8 +462,15 @@ function heat() {
     })
   })
 
-  $('focus').textContent = 'Q ' + q[selected]
   select(selected)
+}
+
+$('att-tabs').onclick = e => {
+  const btn = e && e.target && e.target.closest ? e.target.closest('[data-t]') : null
+  if (!btn) return
+  $('type').value = btn.dataset.t
+  selected = 0
+  heat()
 }
 
 for (const id of ['type', 'layer', 'head', 'values']) {

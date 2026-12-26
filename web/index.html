@@ -168,16 +168,25 @@
 
     <article class="card">
       <div class="att-toolbar">
-        <div class="select-group">
-          <select aria-label="注意力类型" id="type">
-            <option value="cross">交叉注意力</option>
-            <option value="dec">因果自注意力</option>
-            <option value="enc">编码器自注意力</option>
-          </select>
-          <select id="layer" aria-label="层"></select>
-          <select id="head" aria-label="头"></select>
+        <div id="att-tabs" class="tabs" role="tablist">
+          <button type="button" class="tab active" data-t="cross">交叉注意力</button>
+          <button type="button" class="tab" data-t="dec">因果自注意力</button>
+          <button type="button" class="tab" data-t="enc">编码器自注意力</button>
         </div>
-        <label class="toggle"><input type="checkbox" id="values"><span>数值</span></label>
+
+        <details class="att-more">
+          <summary>更多</summary>
+          <div class="att-more-pop">
+            <select aria-label="注意力类型" id="type" hidden>
+              <option value="cross">交叉注意力</option>
+              <option value="dec">因果自注意力</option>
+              <option value="enc">编码器自注意力</option>
+            </select>
+            <select id="layer" aria-label="层"></select>
+            <select id="head" aria-label="头"></select>
+            <label class="toggle"><input type="checkbox" id="values"><span>数值</span></label>
+          </div>
+        </details>
       </div>
 
       <div class="split att-split">
@@ -193,7 +202,7 @@
         </div>
 
         <aside class="inspector att-side">
-          <div id="focus" class="focus-readout mono"></div>
+          <div id="focus" class="att-focus-title"></div>
           <div id="bars" class="att-bars"></div>
         </aside>
       </div>
