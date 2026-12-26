@@ -14,37 +14,19 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  import:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Initialize Transformer Lab and deploy Pages'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Import verified source archive once
-        run: |
-          echo 'e7decca81060247f1059fdede58f3cb1bc36b2237f3a7c59089b36c8ed047860  TransformerLab-public.zip' | sha256sum -c -
-          unzip -n TransformerLab-public.zip -x '.github/*'
-          git rm TransformerLab-public.zip
-          git add .gitignore *.py *.ipynb requirements.txt notebooks results tests web
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import Transformer Lab source, weights and evaluation data'
-          git push origin HEAD:main
   verify:
-    needs: import
-    if: always() && (needs.import.result == 'success' || needs.import.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          ref: main
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: |
           node tests/check.js
           node tests/ui.js
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: inputs.compare
         with:
           python-version: '3.10'
@@ -65,7 +47,6 @@ jobs:
           path: web
   deploy:
     needs: verify
-    if: always() && needs.verify.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       pages: write
