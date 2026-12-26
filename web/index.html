@@ -1,34 +1,214 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Transformer Lab · 交互式可视化实验平台</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformer Lab</title>
 <link rel="stylesheet" href="style.css">
-<header><nav><strong><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#315de5" stroke-width="3"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg> Transformer Lab</strong>
-<a href="#overview">模型概览</a><a href="#infer">序列推理</a><a href="#attention">注意力分析</a></nav></header>
+</head>
+<body>
+<header class="topbar">
+  <nav class="nav">
+    <a class="brand" href="#overview" aria-label="Transformer Lab">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/>
+        <path d="M3 12l9 4.5 9-4.5"/>
+        <path d="M3 16.5 12 21l9-4.5"/>
+      </svg>
+      <span>Transformer Lab</span>
+    </a>
+    <div class="tabs" role="tablist">
+      <a href="#overview">概览</a>
+      <a href="#train">训练</a>
+      <a href="#infer">推理</a>
+      <a href="#attention">注意力</a>
+    </div>
+  </nav>
+</header>
+
 <main>
-<section id="overview">
-<div class="row"><div><small>01　/　MODEL OVERVIEW</small><h1>Transformer 交互式可视化实验平台</h1>
-<p>输入 9 个数字，观察手写 Transformer 如何逐位复现序列。</p></div>
-<a class="primary" href="#infer">开始推理　→</a></div>
-<div id="stats"></div>
-<article><h2>模型结构 <small>PRE-LN</small></h2>
-<div class="split">
-<div class="graph">
-<label>源序列　[B, 10]</label><label>生成前缀　[B, t]</label>
-<button data-i="0">Embedding + 位置编码</button><button data-i="1">Embedding + 位置编码</button>
-<div class="stack"><b>Encoder × 2</b><button data-i="2">自注意力</button><button data-i="3">前馈网络</button><button data-i="4">LayerNorm</button></div>
-<div class="stack"><b>Decoder × 2</b><button data-i="5">因果自注意力</button><button data-i="6">交叉注意力</button><button data-i="3">前馈网络</button><button data-i="4">LayerNorm</button></div>
-<span class="bridge">K,V →</span><label>每个子层先归一化<br>再计算并加回残差</label><button data-i="7">Generator → 下一位</button></div>
-<aside id="detail"></aside></div></article>
-<article><h2>跨框架验证 <small>OFFLINE · FP32</small></h2><div id="compare"></div></article>
-<p id="env"></p><a href="https://github.com/flyfish062/Deep-learning">原始复现 ↗</a>　<a href="ModelArts_Transformer.ipynb" download>下载 Notebook ↓</a>
-</section>
-<section hidden id="infer"><small>02　/　AUTOREGRESSIVE DECODING</small><h1>交互式序列推理</h1>
-<p>输入 9 个 1–10 的整数，空格或逗号分隔。程序自动添加起始位，数字 1 仍可重复使用。</p>
-<article><div class="tools"><input id="seq" aria-label="数字序列" value="3 8 2 5 7 4 9 6 2"><button id="run" class="primary">运行</button><button id="random">随机</button><button id="example">示例</button><button id="hard">易错样本</button><button id="clear">清空</button></div><p id="error" role="alert"></p>
-<div id="tokens"></div><div class="tools"><button id="next">单步</button><button id="play">自动播放</button><button id="pause">暂停</button><button id="reset">重新开始</button><button id="view" class="primary">查看本次注意力 →</button></div></article>
-<article id="prob"></article></section>
-<section hidden id="attention"><small>03　/　ATTENTION EXPLORER</small><h1>注意力分析</h1>
-<div class="row"><p id="sample"></p><a href="#infer">修改输入 ↗</a></div>
-<article><div class="tools"><select aria-label="注意力类型" id="type"><option value="cross">交叉注意力</option><option value="dec">解码器 · 因果自注意力</option><option value="enc">编码器 · 自注意力</option></select><select id="layer" aria-label="层"></select><select id="head" aria-label="头"></select><label><input type="checkbox" id="values" checked> 数值</label></div>
-<div class="split"><div><p>↓ Query　 /　 Key →　（位置·数字）</p><div id="heat"></div><p>0　<span class="scale"></span>　1　　S 为起始位</p></div><aside><div id="focus"></div><div id="bars"></div></aside></div>
-<p id="explain"></p></article><p>点击格子选择一行。权重表示本次计算中的关注分布，无法单独证明因果关系。</p></section>
-</main><script src="model.js"></script><script src="comparison.js"></script><script src="engine.js"></script><script src="app.js"></script></html>
+  <section id="overview">
+    <div class="hero">
+      <h1>Transformer Lab</h1>
+      <a class="btn primary" href="#infer">开始推理 →</a>
+    </div>
+
+    <div id="stats" class="stats"></div>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>模型结构</h2>
+      </div>
+      <div class="split arch-split">
+        <div class="arch">
+          <div class="arch-col">
+            <div class="col-label">Encoder</div>
+            <button type="button" class="node" data-i="0">Embedding + PE</button>
+            <div class="connector"></div>
+            <div class="stack">
+              <div class="stack-head">Encoder × 2</div>
+              <button type="button" class="node" data-i="2">自注意力</button>
+              <button type="button" class="node" data-i="3">前馈网络</button>
+              <button type="button" class="node" data-i="4">LayerNorm</button>
+            </div>
+          </div>
+
+          <div class="arch-bridge" aria-hidden="true">
+            <span class="bridge">K, V →</span>
+          </div>
+
+          <div class="arch-col">
+            <div class="col-label">Decoder</div>
+            <button type="button" class="node" data-i="1">Embedding + PE</button>
+            <div class="connector"></div>
+            <div class="stack stack-dec">
+              <div class="stack-head">Decoder × 2</div>
+              <button type="button" class="node" data-i="5">因果自注意力</button>
+              <button type="button" class="node" data-i="6">交叉注意力</button>
+              <button type="button" class="node" data-i="3">前馈网络</button>
+              <button type="button" class="node" data-i="4">LayerNorm</button>
+            </div>
+            <div class="connector"></div>
+            <button type="button" class="node node-out" data-i="7">Generator → 下一位</button>
+          </div>
+        </div>
+
+        <aside id="detail" class="inspector"></aside>
+      </div>
+    </article>
+
+    <article id="compare-card" class="card" hidden>
+      <div class="card-head">
+        <h2>跨框架验证</h2>
+      </div>
+      <div id="compare"></div>
+    </article>
+  </section>
+
+  <section hidden id="train">
+    <div class="hero">
+      <h1>模型训练</h1>
+      <a class="btn primary" href="#infer">查看推理 →</a>
+    </div>
+
+    <article class="card">
+      <div class="card-head chart-head">
+        <h2>Loss 计算与反向传播</h2>
+        <div id="bp-stages" class="btn-group">
+          <button type="button" class="btn ghost" data-ep="1">初期 · Ep 1</button>
+          <button type="button" class="btn ghost" data-ep="14">收敛中 · Ep 14</button>
+          <button type="button" class="btn ghost" data-ep="20">收敛后 · Ep 20</button>
+          <button type="button" id="train-play" class="btn">播放演进</button>
+        </div>
+      </div>
+      <div id="backprop"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-head chart-head">
+        <div class="chart-title">
+          <h2>20 轮损失曲线</h2>
+          <div class="chart-legend">
+            <span><i class="swatch swatch-val"></i>验证损失</span>
+            <span><i class="swatch swatch-trn"></i>训练损失</span>
+          </div>
+        </div>
+        <span id="train-readout" class="sample-chip mono"></span>
+      </div>
+      <div id="loss-chart" class="chart-box"></div>
+    </article>
+  </section>
+
+  <section hidden id="infer">
+    <div class="hero infer-hero">
+      <div>
+        <h1>序列推理</h1>
+        <p class="lead">模型并非直接复制，而是按已生成前缀逐位预测，连线粗细表示该步对各输入的关注权重。</p>
+      </div>
+    </div>
+
+    <article class="card">
+      <div class="input-bar">
+        <input id="seq" aria-label="数字序列" value="3 8 2 5 7 4 9 6 2" placeholder="输入 9 个 1–10 整数" spellcheck="false" autocomplete="off">
+        <button type="button" id="run" class="btn primary">运行</button>
+      </div>
+
+      <div class="presets">
+        <button type="button" id="example" class="btn ghost">示例</button>
+        <button type="button" id="random" class="btn ghost">随机</button>
+        <button type="button" id="clear" class="btn ghost">清空</button>
+      </div>
+
+      <p id="error" class="alert" role="alert"></p>
+
+      <div id="tokens" class="tokens"></div>
+
+      <div class="playback">
+        <div class="btn-group">
+          <button type="button" id="next" class="btn">单步</button>
+          <button type="button" id="play" class="btn">播放</button>
+          <button type="button" id="pause" class="btn">暂停</button>
+          <button type="button" id="reset" class="btn">重置</button>
+        </div>
+        <button type="button" id="view" class="btn primary">注意力矩阵 →</button>
+      </div>
+    </article>
+
+    <article id="prob" class="card prob-card"></article>
+  </section>
+
+  <section hidden id="attention">
+    <div class="hero">
+      <h1>注意力分析</h1>
+      <div class="sample-bar">
+        <span id="sample" class="sample-chip mono"></span>
+        <a class="link" href="#infer">修改输入 ↗</a>
+      </div>
+    </div>
+
+    <article class="card">
+      <div class="att-toolbar">
+        <div class="select-group">
+          <select aria-label="注意力类型" id="type">
+            <option value="cross">交叉注意力</option>
+            <option value="dec">因果自注意力</option>
+            <option value="enc">编码器自注意力</option>
+          </select>
+          <select id="layer" aria-label="层"></select>
+          <select id="head" aria-label="头"></select>
+        </div>
+        <label class="toggle"><input type="checkbox" id="values" checked><span>数值</span></label>
+      </div>
+
+      <div class="split att-split">
+        <div class="heat-stage">
+          <div id="heat"></div>
+          <div class="heat-meta">
+            <div class="legend">
+              <span>0</span>
+              <span class="scale"></span>
+              <span>1</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="inspector att-side">
+          <div id="focus" class="focus-readout mono"></div>
+          <div id="bars" class="att-bars"></div>
+        </aside>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="footer">
+  <a href="https://github.com/flyfish062/Deep-learning" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <a href="ModelArts_Transformer.ipynb" download>Notebook ↓</a>
+</footer>
+
+<script src="model.js"></script>
+<script src="comparison.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

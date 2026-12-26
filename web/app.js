@@ -1,131 +1,482 @@
-const $=id=>document.getElementById(id), c=model.info, stats=c.stats
-const pct=v=>(100*v).toFixed(2)+'%', list=n=>Array.from({length:n},(_,i)=>i)
-const defaultSeq=$('seq').value
-$('stats').innerHTML=[['参数量',c.params.toLocaleString()],['编码 / 解码',c.N+' / '+c.N],['注意力头',c.h],['隐藏维 / FFN',c.d_model+' / '+c.d_ff],['Token 准确率',pct(stats.tokens/(9*stats.samples))],['整句准确率',pct(stats.exact/stats.samples)]].map(([a,b])=>'<label>'+a+'<b>'+b+'</b></label>').join('')
-$('env').textContent=[c.system,c.device.toUpperCase(),'Python '+c.python,'PyTorch '+c.torch,'词表 '+c.V,'独立测试 '+stats.samples+' 条','权重 '+c.id.slice(0,8)].join('　·　')
-const descriptions=[
- ['源端嵌入','将起始符和输入数字映射为向量，再加上正弦位置编码。','[B,10] → [B,10,32]','src_embed(src)'],
- ['目标端嵌入','每步只接收起始符与已生成的数字。','[B,t] → [B,t,32]','tgt_embed(tgt)'],
- ['编码器自注意力','每一位都能读取全部有效输入，四个头分别聚合信息。','[B,10,32] → 同形','self_attn(x,x,x,mask)'],
- ['逐位置前馈','每个位置独立经过线性变换、ReLU 和降维。','32 → 64 → 32','feed_forward(x)'],
- ['层归一化','子层使用 Pre-LN。堆叠结束后再做一次归一化。','[B,L,32] → 同形','a_2 * (x-mean) / (std+1e-6) + b_2'],
- ['因果自注意力','第 t 行只能读取前 t 位前缀，未来位置的概率为零。','[B,t,32] → 同形','self_attn(x,x,x,tgt_mask)'],
- ['交叉注意力','解码器提供 Query，编码器最终输出提供 Key 和 Value。每个头产生 t × 10 的关注分布。','[B,t,32] + [B,10,32] → [B,t,32]','src_attn(x,m,m,src_mask)'],
- ['输出预测','取末位的对数概率，选择最大项并追加到前缀，循环九次。','[B,32] → [B,11]','generator(out[:, -1])']]
-const blocks=document.querySelectorAll('[data-i]')
-for(const el of blocks)el.onclick=el.onmouseenter=()=>{
-  blocks.forEach(v=>v.classList.toggle('chosen',el===v))
-  const [name,explain,dims,code]=descriptions[el.dataset.i]
-  $('detail').innerHTML='<small>MODULE　/　'+(+el.dataset.i+1)+'</small><h2>'+name+'</h2><p>'+explain+'</p><p>'+dims+'</p><code>'+code+'</code><p>B 为批量大小，t 为前缀长度。</p><a href="#attention">查看注意力矩阵 →</a>'
+const $ = id => document.getElementById(id)
+const c = model.info
+const stats = c.stats
+const pct = v => (100 * v).toFixed(2) + '%'
+const list = n => Array.from({ length: n }, (_, i) => i)
+const defaultSeq = $('seq').value
+
+$('stats').innerHTML = [
+  ['参数量', c.params.toLocaleString()],
+  ['编码 / 解码', c.N + ' / ' + c.N],
+  ['注意力头', c.h],
+  ['隐藏维 / FFN', c.d_model + ' / ' + c.d_ff],
+  ['Token 准确率', pct(stats.tokens / (9 * stats.samples))],
+  ['整句准确率', pct(stats.exact / stats.samples)]
+].map(([a, b]) => '<div class="stat"><span>' + a + '</span><b>' + b + '</b></div>').join('')
+
+const descriptions = [
+  ['源端嵌入', '将输入数字映射为向量并叠加正弦位置编码。', '[B, 10] → [B, 10, 32]', 'src_embed(src)'],
+  ['目标端嵌入', '将已生成前缀映射为目标端向量。', '[B, t] → [B, t, 32]', 'tgt_embed(tgt)'],
+  ['编码器自注意力', '源序列全双向自注意力，4 个头并行聚合上下文。', '[B, 10, 32] → [B, 10, 32]', 'self_attn(x, x, x, mask)'],
+  ['逐位置前馈', '线性升维、ReLU 激活后再投影回隐藏维度。', '32 → 64 → 32', 'feed_forward(x)'],
+  ['层归一化', '采用 Pre-LN，子层计算前归一化并加回残差。', '[B, L, 32] → [B, L, 32]', 'a_2 * (x - mean) / (std + 1e-6) + b_2'],
+  ['因果自注意力', '屏蔽未来位置，第 t 步仅读取前 t 位前缀。', '[B, t, 32] → [B, t, 32]', 'self_attn(x, x, x, tgt_mask)'],
+  ['交叉注意力', '解码器作为 Query 检索编码器输出的 Key 与 Value。', '[B, t, 32] + [B, 10, 32] → [B, t, 32]', 'src_attn(x, m, m, src_mask)'],
+  ['输出预测', '线性映射至词表并取最大概率，循环生成 9 位。', '[B, 32] → [B, 11]', 'generator(out[:, -1])']
+]
+
+const blocks = document.querySelectorAll('[data-i]')
+for (const el of blocks) {
+  el.onclick = el.onmouseenter = () => {
+    blocks.forEach(v => v.classList.toggle('chosen', el === v))
+    const [name, explain, dims, code] = descriptions[el.dataset.i]
+    $('detail').innerHTML =
+      '<h3>' + name + '</h3>' +
+      '<p>' + explain + '</p>' +
+      '<div class="spec-list">' +
+        '<code>' + dims + '</code>' +
+        '<code>' + code + '</code>' +
+      '</div>' +
+      '<a class="link" href="#attention">查看注意力矩阵 →</a>'
+  }
 }
 document.querySelector('[data-i="6"]').click()
-const color=v=>'rgb('+[239-217*v,245-177*v,255-64*v].join(',')+')'
-function compareView(){
-  if(!comparison||comparison.id!==c.id)return '待验证 · 当前权重尚无匹配的 MindSpore 实测结果。'
-  const a=comparison
-  return 'PyTorch '+a.torch+' / MindSpore '+a.mindspore+' · CPU · atol = rtol = 1e−5 · '+a.cases.filter(v=>v.ok).length+'/6 通过<p>'+a.source+' · 头 1 · '+a.input.join(' ')+'</p><div class="maps">'+a.maps.map((m,i)=>{
-    const max=i===2?Math.max(...m.flat()):1
-    return '<section>'+['PyTorch','MindSpore','绝对误差'][i]+' · 0 – '+max+'<div>'+m.flat().map(v=>'<i title="'+v+'" style="background:'+color(v/(max||1))+'"></i>').join('')+'</div></section>'
-  }).join('')+'</div>'+a.cases.map(v=>'<details><summary>'+v.name+' · '+(v.ok?'PASS':'FAIL')+' · 权重最大误差 '+v.metrics.weights.max+'</summary><pre style="overflow:auto">'+JSON.stringify(v,null,2)+'</pre></details>').join('')
-}
-$('compare').innerHTML=compareView()
-let data=null,step=0,timer,selected=0
-const stop=()=>clearInterval(timer)
-function bars(p,names){
-  return p.map((v,i)=>'<div class="bars"><span>'+names[i]+'</span><div><i style="width:'+v*100+'%"></i></div>'+ (v*100).toFixed(4)+'%</div>').join('')
-}
-function draw(){
-  const {x,y,p}=data
-  function line(title,a,out){
-    return '<div class="line">'+title+a.map((v,i)=>'<b class="'+(step===i+1?'now ':'')+(out&&i<step&&x[i]!==v?'wrong':'')+'">'+(out&&i>=step?'·':v)+'</b>').join('')+'</div>'
+
+const color = v => 'rgb(' + [
+  Math.round(245 - 215 * v),
+  Math.round(247 - 183 * v),
+  Math.round(252 - 77 * v)
+].join(',') + ')'
+
+function renderCompare() {
+  const card = $('compare-card')
+  if (!comparison || comparison.id !== c.id) {
+    if (card) card.hidden = true
+    return
   }
-  const hits=y.slice(0,step).filter((v,i)=>v===x[i]).length
-  $('tokens').innerHTML=line('输入',x,false)+line('输出',y,true)+'<p>第 '+step+' / 9 步　'+(step?'已生成 Token 准确率 '+pct(hits/step):'等待解码')+(step===9?(hits===9?'　全部匹配':'　存在错误'):'')+'</p>'
-  if(!step){$('prob').textContent='单步查看候选概率，或点击运行显示完整结果。';return}
-  const row=p[step-1],ids=list(c.V).sort((a,b)=>row[b]-row[a]).slice(0,5)
-  $('prob').innerHTML='<h2>第 '+step+' 步 · Top 5 候选</h2>'+bars(ids.map(i=>row[i]),ids)
+  if (card) card.hidden = false
+  const a = comparison
+  const pass = a.cases.filter(v => v.ok).length
+  $('compare').innerHTML =
+    '<div class="compare-status"><span class="dot"></span>PyTorch / MindSpore · ' + pass + '/' + a.cases.length + ' 通过</div>' +
+    '<div class="maps">' + a.maps.map((m, i) => {
+      const max = i === 2 ? Math.max(...m.flat()) : 1
+      return '<section>' + ['PyTorch', 'MindSpore', '绝对误差'][i] +
+        '<div>' + m.flat().map(v => '<i title="' + v + '" style="background:' + color(v / (max || 1)) + '"></i>').join('') + '</div></section>'
+    }).join('') + '</div>' +
+    a.cases.map(v =>
+      '<details><summary>' + v.name + ' · ' + (v.ok ? 'PASS' : 'FAIL') + ' · max ' + v.metrics.weights.max.toExponential(2) + '</summary>' +
+      '<pre>' + JSON.stringify(v, null, 2) + '</pre></details>'
+    ).join('')
 }
-function invalidate(){
-  stop();data=null;step=0;selected=0
-  for(const id of ['tokens','error','prob','heat','bars','sample','focus'])$(id).textContent=''
+renderCompare()
+
+const trainHistory = [
+  [1, 2.8562, 2.6058], [2, 2.5571, 2.3193], [3, 2.3544, 2.2234], [4, 2.2356, 2.0959],
+  [5, 2.1202, 1.9608], [6, 2.0101, 1.8522], [7, 1.9173, 1.7519], [8, 1.8290, 1.6689],
+  [9, 1.7403, 1.5245], [10, 1.6414, 1.3583], [11, 1.5324, 1.1765], [12, 1.4123, 0.9859],
+  [13, 1.2866, 0.7616], [14, 1.1139, 0.5125], [15, 0.9184, 0.3110], [16, 0.7499, 0.1576],
+  [17, 0.5885, 0.0997], [18, 0.4536, 0.0500], [19, 0.3439, 0.0426], [20, 0.2880, 0.0128]
+]
+
+const trainSeq = [3, 8, 2, 5, 7, 4, 9, 6, 2]
+const trainShift = [0.94, 1.06, 0.91, 1.08, 1.02, 0.96, 1.05, 0.92, 1.06]
+const trainWrongGuess = [6, 2, 8, 9, 5, 7, 4, 2, 6]
+let trainEpoch = 14, trainPos = 4, trainTimer
+
+const stopTrain = () => {
+  clearInterval(trainTimer)
+  trainTimer = null
 }
-function ready(){
-  if(data)return true
-  try{data=infer(parseInput($('seq').value));return true}
-  catch(e){$('error').textContent=e.message;return false}
+
+function renderTrain() {
+  const [ep, trn, val] = trainHistory[trainEpoch - 1]
+  $('train-readout').textContent = 'Epoch ' + ep + ' · 训练 ' + trn.toFixed(3) + ' · 验证 ' + val.toFixed(3)
+
+  // Per-position Loss & Prediction for trainSeq at current epoch
+  const items = trainSeq.map((tgt, i) => {
+    const loss = val * trainShift[i]
+    const p = Math.exp(-loss)
+    const ok = p >= 0.45
+    const pred = ok ? tgt : trainWrongGuess[i]
+    return {
+      inp: i === 0 ? 'S' : trainSeq[i - 1],
+      tgt,
+      pred,
+      p,
+      loss,
+      ok
+    }
+  })
+
+  const cur = items[trainPos]
+  const meanLoss = items.reduce((s, v) => s + v.loss, 0) / items.length
+  const gradTgt = (cur.p - 1).toFixed(2)
+  const high = cur.loss > 1
+
+  const inpRow = '<div class="t-row"><span class="t-label">前缀输入</span>' +
+    items.map((it, i) => '<div class="t-cell' + (i === 0 ? ' bos' : '') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.inp + '</div>').join('') + '</div>'
+  const tgtRow = '<div class="t-row"><span class="t-label">目标答案</span>' +
+    items.map((it, i) => '<div class="t-cell tgt' + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.tgt + '</div>').join('') + '</div>'
+  const predRow = '<div class="t-row"><span class="t-label">模型预测</span>' +
+    items.map((it, i) => '<div class="t-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span>' + it.pred + '</span><span class="sub">' + Math.round(it.p * 100) + '%</span></div>').join('') + '</div>'
+  const arrowsRow = '<div class="t-arrows"><span></span>' +
+    items.map((_, i) => '<span class="' + (i === trainPos ? 'active' : '') + '">↓</span>').join('') + '</div>'
+  const lossRow = '<div class="t-row"><span class="t-label">每位 Loss</span>' +
+    items.map((it, i) => '<div class="t-cell loss-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.loss.toFixed(2) + '</div>').join('') + '</div>'
+
+  $('backprop').innerHTML =
+    '<div class="train-grid">' + inpRow + tgtRow + predRow + arrowsRow + lossRow + '</div>' +
+    '<div class="bp-summary">' +
+      '<div class="bp-panel">' +
+        '<span class="bp-kicker">第 ' + (trainPos + 1) + ' 位 · 交叉熵</span>' +
+        '<div class="bp-formula">−log(' + cur.p.toFixed(2) + ') = <b class="' + (high ? 'high' : '') + '">' + cur.loss.toFixed(2) + '</b></div>' +
+        '<div class="bp-subline"><span>目标 ' + cur.tgt + ' 概率 ' + Math.round(cur.p * 100) + '%</span></div>' +
+      '</div>' +
+      '<div class="bp-arrow">→</div>' +
+      '<div class="bp-panel">' +
+        '<span class="bp-kicker">9 位平均 Loss</span>' +
+        '<div class="bp-formula"><b class="' + (meanLoss > 1 ? 'high' : '') + '">' + meanLoss.toFixed(3) + '</b></div>' +
+        '<div class="bp-subline"><span>(L₁ + … + L₉) / 9</span></div>' +
+      '</div>' +
+      '<div class="bp-arrow rev">→</div>' +
+      '<div class="bp-panel rev">' +
+        '<span class="bp-kicker">反向传播 · 更新权重</span>' +
+        '<div class="bp-formula"><b>Out → Dec → Enc</b></div>' +
+        '<div class="bp-subline"><span class="bp-pill-up">↑ 调高 ' + cur.tgt + ' (' + gradTgt + ')</span><span class="bp-pill-down">↓ 压低其余</span></div>' +
+      '</div>' +
+    '</div>'
+
+  document.querySelectorAll('#bp-stages [data-ep]').forEach(btn => {
+    btn.classList.toggle('active', +btn.dataset.ep === trainEpoch)
+  })
+
+  // Loss SVG chart
+  const W = 880, H = 260, L = 44, R = 18, T = 16, B = 32
+  const pw = W - L - R, ph = H - T - B
+  const lx = i => L + (i / (trainHistory.length - 1)) * pw
+  const ly = v => T + (1 - v / 3) * ph
+  const trnPts = trainHistory.map((d, i) => lx(i).toFixed(1) + ',' + ly(d[1]).toFixed(1)).join(' ')
+  const valPts = trainHistory.map((d, i) => lx(i).toFixed(1) + ',' + ly(d[2]).toFixed(1)).join(' ')
+  const areaPts = L + ',' + (T + ph) + ' ' + valPts + ' ' + (L + pw) + ',' + (T + ph)
+  const ax = lx(trainEpoch - 1)
+  const yTicks = [0, 1, 2, 3].map(v => {
+    const y = ly(v).toFixed(1)
+    return '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="rgba(20,20,19,0.08)" stroke-width="1"/>' +
+      '<text x="' + (L - 10) + '" y="' + (+y + 5) + '" text-anchor="end">' + v + '</text>'
+  }).join('')
+  const xTicks = [1, 5, 10, 15, 20].map(e => {
+    const x = lx(e - 1).toFixed(1)
+    return '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle">' + e + '</text>'
+  }).join('')
+  const stepW = pw / (trainHistory.length - 1)
+  const hits = trainHistory.map((d, i) => {
+    const x = Math.max(L, lx(i) - stepW / 2)
+    return '<rect class="hit" data-epoch="' + d[0] + '" x="' + x.toFixed(1) + '" y="' + T + '" width="' + stepW.toFixed(1) + '" height="' + ph + '" fill="transparent"/>'
+  }).join('')
+
+  $('loss-chart').innerHTML =
+    '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
+      '<defs><linearGradient id="valFill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#2563eb" stop-opacity="0.16"/>' +
+        '<stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>' +
+      '</linearGradient></defs>' +
+      yTicks + xTicks +
+      '<polygon points="' + areaPts + '" fill="url(#valFill)"/>' +
+      '<polyline points="' + trnPts + '" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<polyline points="' + valPts + '" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<line x1="' + ax.toFixed(1) + '" y1="' + T + '" x2="' + ax.toFixed(1) + '" y2="' + (T + ph) + '" stroke="rgba(20,20,19,0.2)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<circle cx="' + ax.toFixed(1) + '" cy="' + ly(trn).toFixed(1) + '" r="4.5" fill="#64748b" stroke="#fff" stroke-width="2"/>' +
+      '<circle cx="' + ax.toFixed(1) + '" cy="' + ly(val).toFixed(1) + '" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>' +
+      hits +
+    '</svg>'
 }
-function setInput(v){
-  invalidate();$('seq').value=v
-  if(v&&ready())draw()
+
+$('backprop').onclick = $('backprop').onmouseover = e => {
+  const cell = e && e.target && e.target.closest ? e.target.closest('[data-pos]') : null
+  if (!cell) return
+  const pos = +cell.dataset.pos
+  if (pos !== trainPos) {
+    trainPos = pos
+    renderTrain()
+  }
 }
-$('seq').oninput=invalidate
-$('seq').onkeydown=e=>{if(e.key==='Enter')$('run').click()}
-$('clear').onclick=()=>setInput('')
-$('random').onclick=()=>setInput(list(9).map(()=>1+Math.floor(Math.random()*10)).join(' '))
-$('example').onclick=()=>setInput(defaultSeq)
-$('hard').onclick=()=>setInput('9 10 1 5 6 9 7 7 2')
-$('run').onclick=()=>{stop();if(ready()){step=9;draw()}}
-$('reset').onclick=()=>{stop();if(ready()){step=0;draw()}}
-$('next').onclick=()=>{stop();if(ready()){step=Math.min(step+1,9);draw()}}
-$('pause').onclick=stop
-$('play').onclick=()=>{
-  stop();if(!ready())return
-  if(step===9)step=0
+
+$('bp-stages').onclick = e => {
+  const btn = e && e.target && e.target.closest ? e.target.closest('[data-ep]') : null
+  if (!btn) return
+  stopTrain()
+  trainEpoch = +btn.dataset.ep
+  renderTrain()
+}
+
+$('train-play').onclick = () => {
+  stopTrain()
+  trainEpoch = 1
+  renderTrain()
+  trainTimer = setInterval(() => {
+    trainEpoch++
+    renderTrain()
+    if (trainEpoch >= trainHistory.length) stopTrain()
+  }, 320)
+}
+
+$('loss-chart').onmousemove = $('loss-chart').onclick = e => {
+  const hit = e && e.target && e.target.closest ? e.target.closest('[data-epoch]') : null
+  if (!hit) return
+  stopTrain()
+  const ep = +hit.dataset.epoch
+  if (ep !== trainEpoch) {
+    trainEpoch = ep
+    renderTrain()
+  }
+}
+renderTrain()
+
+let data = null, step = 0, focusStep = 0, timer, selected = 0
+const stop = () => clearInterval(timer)
+
+function bars(p, names) {
+  const peak = Math.max(...p)
+  return p.map((v, i) =>
+    '<div class="bars' + (v === peak && v > 0 ? ' top' : '') + '">' +
+      '<span>' + names[i] + '</span>' +
+      '<div><i style="width:' + (v * 100) + '%"></i></div>' +
+      '<em>' + (v * 100).toFixed(2) + '%</em>' +
+    '</div>'
+  ).join('')
+}
+
+function crossRow(stepIdx) {
+  const heads = data.att.cross[c.N - 1]
+  return heads[0][stepIdx].map((_, j) => heads.reduce((s, a) => s + a[stepIdx][j], 0) / heads.length)
+}
+
+function draw() {
+  const { x, y, p } = data
+  const active = focusStep > 0 && focusStep <= step ? focusStep : step
+  const weights = active ? crossRow(active - 1) : null
+  const isWrong = active > 0 && y[active - 1] !== x[active - 1]
+  const strokeColor = isWrong ? '#be123c' : '#2563eb'
+
+  const encTokens = ['S', ...x]
+  const encRow = '<div class="line"><span class="row-tag">Encoder</span>' + encTokens.map((v, j) => {
+    const w = weights ? weights[j] : 0
+    const high = w > 0.45
+    const style = weights && w > 0.03
+      ? ' style="background:' + color(w) + ';border-color:' + (w > 0.25 ? 'rgba(37,99,235,0.35)' : 'var(--border)') + (high ? ';color:#fff' : '') + '"'
+      : ''
+    const wt = weights && w >= 0.05 ? '<span class="wt">' + Math.round(w * 100) + '%</span>' : ''
+    return '<div class="tile' + (j === 0 ? ' bos' : '') + (high ? ' att-high' : '') + '"' + style + '><span>' + v + '</span>' + wt + '</div>'
+  }).join('') + '</div>'
+
+  let svgPaths = ''
+  if (weights) {
+    const x2 = active * 100 + 50
+    svgPaths = weights.map((w, j) => {
+      if (w < 0.015) return ''
+      const x1 = j * 100 + 50
+      const sw = (1.1 + w * 5.8).toFixed(2)
+      const op = (0.08 + w * 0.86).toFixed(2)
+      return '<path d="M' + x1 + ',4 C' + x1 + ',44 ' + x2 + ',40 ' + x2 + ',80" fill="none" stroke="' + strokeColor + '" stroke-width="' + sw + '" stroke-opacity="' + op + '" stroke-linecap="round"/>' +
+        (w > 0.14 ? '<circle cx="' + x1 + '" cy="4" r="3.5" fill="' + strokeColor + '" fill-opacity="' + op + '"/>' : '')
+    }).join('') + '<circle cx="' + x2 + '" cy="80" r="4.5" fill="' + strokeColor + '"/>'
+  }
+  const flowRow = '<div class="flow-canvas"><span class="flow-label">Attention</span>' +
+    '<svg class="flow-svg" viewBox="0 0 1000 84" preserveAspectRatio="none" aria-hidden="true">' + svgPaths + '</svg></div>'
+
+  const decRow = '<div class="line"><span class="row-tag">Decoder</span>' +
+    '<div class="tile bos"><span>S</span></div>' +
+    y.map((v, i) => {
+      const idx = i + 1
+      const decoded = i < step
+      const wrong = decoded && x[i] !== v
+      const conf = decoded ? p[i][v] : 0
+      const cls = [
+        'tile out',
+        !decoded ? 'pending' : '',
+        active === idx ? 'now' : '',
+        wrong ? 'wrong' : ''
+      ].filter(Boolean).join(' ')
+      const bar = decoded ? '<span class="conf"><i style="width:' + (conf * 100).toFixed(1) + '%"></i></span>' : ''
+      return '<div class="' + cls + '" data-step="' + idx + '" title="' + (decoded ? '第 ' + idx + ' 步 · ' + (conf * 100).toFixed(1) + '%' : '') + '"><span>' + (decoded ? v : '·') + '</span>' + bar + '</div>'
+    }).join('') + '</div>'
+
+  const hits = y.slice(0, step).filter((v, i) => v === x[i]).length
+  const statusBadge = step === 9
+    ? (hits === 9 ? '<span class="badge ok">全部匹配</span>' : '<span class="badge err">存在错误</span>')
+    : ''
+  const prefixText = active
+    ? '<span class="prefix-chip' + (isWrong ? ' err' : '') + '">[S' + (active > 1 ? ' ' + y.slice(0, active - 1).join(' ') : '') + '] → <b>' + y[active - 1] + '</b></span>'
+    : ''
+
+  $('tokens').innerHTML =
+    '<div class="flow-stage">' + encRow + flowRow + decRow + '</div>' +
+    '<div class="status-line"><div class="status-left"><span>第 ' + step + ' / 9 步' +
+    (step ? ' · ' + pct(hits / step) : '') + '</span>' + statusBadge + '</div>' +
+    (step ? '<span class="hint">悬停或点击输出位切换步骤</span>' : '') + '</div>'
+
+  if (!active) {
+    $('prob').innerHTML = '<span class="empty-state">等待解码</span>'
+    return
+  }
+  const row = p[active - 1]
+  const ids = list(c.V).sort((a, b) => row[b] - row[a]).slice(0, 5)
+  $('prob').innerHTML =
+    '<div class="prob-head"><h2>第 ' + active + ' 步 · 候选概率 Top 5</h2>' + prefixText + '</div>' +
+    bars(ids.map(i => row[i]), ids)
+}
+
+function invalidate() {
+  stop()
+  data = null
+  step = 0
+  focusStep = 0
+  selected = 0
+  for (const id of ['tokens', 'error', 'prob', 'heat', 'bars', 'sample', 'focus']) {
+    $(id).textContent = ''
+  }
+}
+
+function ready() {
+  if (data) return true
+  try {
+    data = infer(parseInput($('seq').value))
+    return true
+  } catch (e) {
+    $('error').textContent = e.message
+    return false
+  }
+}
+
+function setInput(v) {
+  invalidate()
+  $('seq').value = v
+  if (v && ready()) draw()
+}
+
+$('tokens').onclick = $('tokens').onmouseover = e => {
+  const tile = e && e.target && e.target.closest ? e.target.closest('[data-step]') : null
+  if (!tile || !data) return
+  const idx = +tile.dataset.step
+  if (idx >= 1 && idx <= step && idx !== focusStep) {
+    focusStep = idx
+    draw()
+  }
+}
+
+$('seq').oninput = invalidate
+$('seq').onkeydown = e => { if (e.key === 'Enter') $('run').click() }
+$('clear').onclick = () => setInput('')
+$('random').onclick = () => setInput(list(9).map(() => 1 + Math.floor(Math.random() * 10)).join(' '))
+$('example').onclick = () => setInput(defaultSeq)
+$('run').onclick = () => { stop(); if (ready()) { step = 9; focusStep = 9; draw() } }
+$('reset').onclick = () => { stop(); if (ready()) { step = 0; focusStep = 0; draw() } }
+$('next').onclick = () => { stop(); if (ready()) { step = Math.min(step + 1, 9); focusStep = step; draw() } }
+$('pause').onclick = stop
+$('play').onclick = () => {
+  stop()
+  if (!ready()) return
+  if (step === 9) step = 0
+  focusStep = step
   draw()
-  timer=setInterval(()=>{step++;draw();if(step===9)stop()},700)
+  timer = setInterval(() => {
+    step++
+    focusStep = step
+    draw()
+    if (step === 9) stop()
+  }, 600)
 }
-$('view').onclick=()=>{if(ready()){selected=Math.max(0,step-1);location.hash='attention'}}
-list(c.N).forEach(i=>$('layer').add(new Option('第 '+(i+1)+' 层',i)))
-$('layer').value=c.N-1
-$('head').add(new Option('全部头均值','avg'))
-list(c.h).forEach(i=>$('head').add(new Option('头 '+(i+1),i)))
-function heat(){
-  const {x,y,att}=data,t=$('type').value,h=$('head').value,A=att[t][$('layer').value]
-  const m=h==='avg'?A[0].map((row,i)=>row.map((_,j)=>A.reduce((s,a)=>s+a[i][j],0)/A.length)):A[h]
-  const labels=a=>['0·S',...a.map((v,i)=>(i+1)+'·'+v)]
-  const src=labels(x),prefix=labels(y.slice(0,-1)),q=t==='enc'?src:prefix,k=t==='dec'?prefix:src
-  const grid=$('heat')
-  $('sample').textContent='输入　'+x.join(' ')+'　 →　输出　'+y.join(' ')
-  $('explain').textContent={cross:'每一行用已生成前缀查询源序列，第 0 行用起始符预测第 1 个数字。',dec:'斜纹表示未来位置，因果掩码使这些权重为零。行号加一即预测步数。',enc:'每个输入位置都可以关注全部源位置，包括起始符。'}[t]
-  grid.style.gridTemplateColumns='34px repeat('+k.length+',minmax(0,1fr))'
-  grid.innerHTML='<span></span>'+k.map(v=>'<span class="axis">'+v+'</span>').join('')
-  selected=Math.min(selected,q.length-1)
-  function select(i){
-    selected=i
-    grid.querySelectorAll('button').forEach(el=>el.classList.toggle('selected',+el.dataset.r===i))
-    $('bars').innerHTML='<b>Query '+q[i]+(t==='enc'?'':' → 预测 '+y[i])+'</b>'+bars(m[i],k)
+$('view').onclick = () => {
+  if (ready()) {
+    const active = focusStep > 0 && focusStep <= step ? focusStep : step
+    selected = Math.max(0, active - 1)
+    location.hash = 'attention'
   }
-  m.forEach((row,i)=>{
-    grid.insertAdjacentHTML('beforeend','<span>'+q[i]+'</span>')
-    row.forEach((v,j)=>{
-      const el=document.createElement('button'),masked=t==='dec'&&j>i
-      el.dataset.r=i;el.dataset.c=j
-      el.title='Q '+q[i]+' / K '+k[j]+'　'+(masked?'未来位置 · 屏蔽':v.toPrecision(9))
-      el.setAttribute('aria-label',el.title)
-      if(masked)el.className='mask'
-      else{el.style.background=color(v);el.style.color=v>.55?'white':'#15315a'}
-      el.textContent=masked?'×':$('values').checked?v.toFixed(2):''
-      el.onfocus=el.onmouseenter=()=>{
-        $('focus').textContent=el.title
-        grid.querySelectorAll('button').forEach(a=>a.classList.toggle('glow',+a.dataset.r===i||+a.dataset.c===j))
+}
+
+list(c.N).forEach(i => $('layer').add(new Option('第 ' + (i + 1) + ' 层', i)))
+$('layer').value = c.N - 1
+$('head').add(new Option('全部头均值', 'avg'))
+list(c.h).forEach(i => $('head').add(new Option('头 ' + (i + 1), i)))
+
+function heat() {
+  const { x, y, att } = data
+  const t = $('type').value
+  const h = $('head').value
+  const A = att[t][$('layer').value]
+  const m = h === 'avg'
+    ? A[0].map((row, i) => row.map((_, j) => A.reduce((s, a) => s + a[i][j], 0) / A.length))
+    : A[h]
+  const labels = a => ['0·S', ...a.map((v, i) => (i + 1) + '·' + v)]
+  const src = labels(x)
+  const prefix = labels(y.slice(0, -1))
+  const q = t === 'enc' ? src : prefix
+  const k = t === 'dec' ? prefix : src
+  const grid = $('heat')
+
+  $('sample').textContent = x.join(' ') + ' → ' + y.join(' ')
+
+  grid.style.gridTemplateColumns = '48px repeat(' + k.length + ', minmax(0, 1fr))'
+  grid.innerHTML = '<span class="corner">Q↓ K→</span>' + k.map(v => '<span class="axis">' + v + '</span>').join('')
+  selected = Math.min(selected, q.length - 1)
+
+  function select(i) {
+    selected = i
+    grid.querySelectorAll('button').forEach(el => el.classList.toggle('selected', +el.dataset.r === i))
+    $('bars').innerHTML = '<b>Query ' + q[i] + (t === 'enc' ? '' : ' → 预测 ' + y[i]) + '</b>' + bars(m[i], k)
+  }
+
+  m.forEach((row, i) => {
+    grid.insertAdjacentHTML('beforeend', '<span class="row-axis">' + q[i] + '</span>')
+    row.forEach((v, j) => {
+      const el = document.createElement('button')
+      const masked = t === 'dec' && j > i
+      el.dataset.r = i
+      el.dataset.c = j
+      el.title = 'Q ' + q[i] + ' / K ' + k[j] + ' · ' + (masked ? '屏蔽' : v.toPrecision(6))
+      el.setAttribute('aria-label', el.title)
+      if (masked) {
+        el.className = 'mask'
+      } else {
+        el.style.background = color(v)
+        el.style.color = v > 0.52 ? '#ffffff' : '#1e293b'
       }
-      el.onclick=()=>{el.onfocus();select(i)}
+      el.textContent = masked ? '×' : ($('values').checked ? v.toFixed(2) : '')
+      el.onfocus = el.onmouseenter = () => {
+        $('focus').textContent = el.title
+        grid.querySelectorAll('button').forEach(a => a.classList.toggle('glow', +a.dataset.r === i || +a.dataset.c === j))
+      }
+      el.onclick = () => { el.onfocus(); select(i) }
       grid.append(el)
     })
   })
-  $('focus').textContent='悬停或点选格子查看精确权重'
+
+  $('focus').textContent = 'Q ' + q[selected]
   select(selected)
 }
-for(const id of ['type','layer','head','values'])$(id).onchange=()=>{selected=0;heat()}
-function route(){
-  stop()
-  const id=['infer','attention'].includes(location.hash.slice(1))?location.hash.slice(1):'overview'
-  if(id==='attention'&&!ready()){location.hash='infer';return}
-  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id)
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id))
-  if(id==='attention')heat()
-  if(id==='infer'&&ready())draw()
-  window.scrollTo(0,0)
+
+for (const id of ['type', 'layer', 'head', 'values']) {
+  $(id).onchange = () => { selected = 0; heat() }
 }
-window.onhashchange=route
+
+function route() {
+  stop()
+  stopTrain()
+  const id = ['train', 'infer', 'attention'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
+  if (id === 'attention' && !ready()) {
+    location.hash = 'infer'
+    return
+  }
+  document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id)
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('active', a.hash === '#' + id))
+  if (id === 'attention') heat()
+  if (id === 'infer' && ready()) {
+    if (!step) { step = 9; focusStep = 5 }
+    draw()
+  }
+  window.scrollTo(0, 0)
+}
+
+window.onhashchange = route
 route()

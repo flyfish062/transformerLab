@@ -26,7 +26,7 @@ const click=k=>elements[k].click(), state=s=>vm.runInContext(s,ctx)
 click('random');click('next');assert.equal(state('step'),1)
 click('play');tick();click('pause');assert.equal(state('step'),2);assert.equal(tick,null)
 click('reset');assert.equal(state('step'),0)
-click('hard');click('run');assert.match(elements.tokens.html,/存在错误/)
+elements.seq.value='9 10 1 5 6 9 7 7 2';elements.seq.oninput();click('run');assert.match(elements.tokens.html,/存在错误/)
 click('view');ctx.window.onhashchange()
 for(const [t,size] of [['cross',90],['dec',81],['enc',100]]){
   elements.type.value=t
