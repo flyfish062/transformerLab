@@ -91,9 +91,9 @@ const stopTrain = () => {
 
 function renderTrain() {
   const [ep, trn, val] = trainHistory[trainEpoch - 1]
-  $('train-readout').textContent = 'Epoch ' + ep + ' · 训练 ' + trn.toFixed(3) + ' · 验证 ' + val.toFixed(3)
+  $('train-readout').textContent = '第 ' + ep + ' / 20 轮'
 
-  // Per-position Loss & Prediction for trainSeq at current epoch
+  // Per-position visual Loss & Prediction for trainSeq at current epoch
   const items = trainSeq.map((tgt, i) => {
     const loss = val * trainShift[i]
     const p = Math.exp(-loss)
@@ -111,39 +111,44 @@ function renderTrain() {
 
   const cur = items[trainPos]
   const meanLoss = items.reduce((s, v) => s + v.loss, 0) / items.length
-  const gradTgt = (cur.p - 1).toFixed(2)
   const high = cur.loss > 1
+  const lossBarPct = Math.min(100, Math.max(8, (cur.loss / 2.9) * 100)).toFixed(0)
+  const meanBarPct = Math.min(100, Math.max(6, (meanLoss / 2.9) * 100)).toFixed(0)
+  const stageLabel = meanLoss > 1.5 ? '误差高' : (meanLoss > 0.2 ? '收敛中' : '已收敛')
 
   const inpRow = '<div class="t-row"><span class="t-label">前缀输入</span>' +
     items.map((it, i) => '<div class="t-cell' + (i === 0 ? ' bos' : '') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.inp + '</div>').join('') + '</div>'
   const tgtRow = '<div class="t-row"><span class="t-label">目标答案</span>' +
     items.map((it, i) => '<div class="t-cell tgt' + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.tgt + '</div>').join('') + '</div>'
   const predRow = '<div class="t-row"><span class="t-label">模型预测</span>' +
-    items.map((it, i) => '<div class="t-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span>' + it.pred + '</span><span class="sub">' + Math.round(it.p * 100) + '%</span></div>').join('') + '</div>'
+    items.map((it, i) => '<div class="t-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span>' + it.pred + '</span><span class="conf"><i style="width:' + Math.max(10, Math.round(it.p * 100)) + '%"></i></span></div>').join('') + '</div>'
   const arrowsRow = '<div class="t-arrows"><span></span>' +
     items.map((_, i) => '<span class="' + (i === trainPos ? 'active' : '') + '">↓</span>').join('') + '</div>'
-  const lossRow = '<div class="t-row"><span class="t-label">每位 Loss</span>' +
-    items.map((it, i) => '<div class="t-cell loss-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.loss.toFixed(2) + '</div>').join('') + '</div>'
+  const lossRow = '<div class="t-row"><span class="t-label">每位误差</span>' +
+    items.map((it, i) => {
+      const h = Math.min(100, Math.max(10, (it.loss / 2.9) * 100)).toFixed(0)
+      return '<div class="t-cell loss-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span class="loss-meter"><i style="height:' + h + '%"></i></span></div>'
+    }).join('') + '</div>'
 
   $('backprop').innerHTML =
     '<div class="train-grid">' + inpRow + tgtRow + predRow + arrowsRow + lossRow + '</div>' +
     '<div class="bp-summary">' +
       '<div class="bp-panel">' +
         '<span class="bp-kicker">第 ' + (trainPos + 1) + ' 位 · 交叉熵</span>' +
-        '<div class="bp-formula">−log(' + cur.p.toFixed(2) + ') = <b class="' + (high ? 'high' : '') + '">' + cur.loss.toFixed(2) + '</b></div>' +
-        '<div class="bp-subline"><span>目标 ' + cur.tgt + ' 概率 ' + Math.round(cur.p * 100) + '%</span></div>' +
+        '<div class="bp-formula">−log(p) · <b class="' + (high ? 'high' : '') + '">' + (cur.ok ? '偏低' : '偏高') + '</b></div>' +
+        '<div class="bp-meter"><i class="' + (high ? 'high' : '') + '" style="width:' + lossBarPct + '%"></i></div>' +
       '</div>' +
       '<div class="bp-arrow">→</div>' +
       '<div class="bp-panel">' +
         '<span class="bp-kicker">9 位平均 Loss</span>' +
-        '<div class="bp-formula"><b class="' + (meanLoss > 1 ? 'high' : '') + '">' + meanLoss.toFixed(3) + '</b></div>' +
-        '<div class="bp-subline"><span>(L₁ + … + L₉) / 9</span></div>' +
+        '<div class="bp-formula"><b class="' + (meanLoss > 1 ? 'high' : '') + '">' + stageLabel + '</b></div>' +
+        '<div class="bp-meter"><i class="' + (meanLoss > 1 ? 'high' : '') + '" style="width:' + meanBarPct + '%"></i></div>' +
       '</div>' +
       '<div class="bp-arrow rev">→</div>' +
       '<div class="bp-panel rev">' +
         '<span class="bp-kicker">反向传播 · 更新权重</span>' +
         '<div class="bp-formula"><b>Out → Dec → Enc</b></div>' +
-        '<div class="bp-subline"><span class="bp-pill-up">↑ 调高 ' + cur.tgt + ' (' + gradTgt + ')</span><span class="bp-pill-down">↓ 压低其余</span></div>' +
+        '<div class="bp-subline"><span class="bp-pill-up">↑ 调高 ' + cur.tgt + '</span><span class="bp-pill-down">↓ 压低其余</span></div>' +
       '</div>' +
     '</div>'
 
@@ -151,8 +156,8 @@ function renderTrain() {
     btn.classList.toggle('active', +btn.dataset.ep === trainEpoch)
   })
 
-  // Loss SVG chart
-  const W = 880, H = 260, L = 44, R = 18, T = 16, B = 32
+  // Loss SVG chart (visual-first, clean high/low axis)
+  const W = 880, H = 250, L = 36, R = 18, T = 16, B = 32
   const pw = W - L - R, ph = H - T - B
   const lx = i => L + (i / (trainHistory.length - 1)) * pw
   const ly = v => T + (1 - v / 3) * ph
@@ -160,14 +165,14 @@ function renderTrain() {
   const valPts = trainHistory.map((d, i) => lx(i).toFixed(1) + ',' + ly(d[2]).toFixed(1)).join(' ')
   const areaPts = L + ',' + (T + ph) + ' ' + valPts + ' ' + (L + pw) + ',' + (T + ph)
   const ax = lx(trainEpoch - 1)
-  const yTicks = [0, 1, 2, 3].map(v => {
+  const yTicks = [[3, '高'], [1.5, ''], [0, '低']].map(([v, label]) => {
     const y = ly(v).toFixed(1)
     return '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="rgba(20,20,19,0.08)" stroke-width="1"/>' +
-      '<text x="' + (L - 10) + '" y="' + (+y + 5) + '" text-anchor="end">' + v + '</text>'
+      (label ? '<text x="' + (L - 10) + '" y="' + (+y + 5) + '" text-anchor="end">' + label + '</text>' : '')
   }).join('')
-  const xTicks = [1, 5, 10, 15, 20].map(e => {
+  const xTicks = [[1, 'Ep 1'], [10, 'Ep 10'], [20, 'Ep 20']].map(([e, label]) => {
     const x = lx(e - 1).toFixed(1)
-    return '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle">' + e + '</text>'
+    return '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle">' + label + '</text>'
   }).join('')
   const stepW = pw / (trainHistory.length - 1)
   const hits = trainHistory.map((d, i) => {
@@ -242,7 +247,6 @@ function bars(p, names) {
     '<div class="bars' + (v === peak && v > 0 ? ' top' : '') + '">' +
       '<span>' + names[i] + '</span>' +
       '<div><i style="width:' + (v * 100) + '%"></i></div>' +
-      '<em>' + (v * 100).toFixed(2) + '%</em>' +
     '</div>'
   ).join('')
 }
@@ -266,8 +270,7 @@ function draw() {
     const style = weights && w > 0.03
       ? ' style="background:' + color(w) + ';border-color:' + (w > 0.25 ? 'rgba(37,99,235,0.35)' : 'var(--border)') + (high ? ';color:#fff' : '') + '"'
       : ''
-    const wt = weights && w >= 0.05 ? '<span class="wt">' + Math.round(w * 100) + '%</span>' : ''
-    return '<div class="tile' + (j === 0 ? ' bos' : '') + (high ? ' att-high' : '') + '"' + style + '><span>' + v + '</span>' + wt + '</div>'
+    return '<div class="tile' + (j === 0 ? ' bos' : '') + (high ? ' att-high' : '') + '"' + style + '><span>' + v + '</span></div>'
   }).join('') + '</div>'
 
   let svgPaths = ''
@@ -312,8 +315,7 @@ function draw() {
 
   $('tokens').innerHTML =
     '<div class="flow-stage">' + encRow + flowRow + decRow + '</div>' +
-    '<div class="status-line"><div class="status-left"><span>第 ' + step + ' / 9 步' +
-    (step ? ' · ' + pct(hits / step) : '') + '</span>' + statusBadge + '</div>' +
+    '<div class="status-line"><div class="status-left"><span>第 ' + step + ' / 9 步</span>' + statusBadge + '</div>' +
     (step ? '<span class="hint">悬停或点击输出位切换步骤</span>' : '') + '</div>'
 
   if (!active) {
@@ -434,7 +436,7 @@ function heat() {
       const masked = t === 'dec' && j > i
       el.dataset.r = i
       el.dataset.c = j
-      el.title = 'Q ' + q[i] + ' / K ' + k[j] + ' · ' + (masked ? '屏蔽' : v.toPrecision(6))
+      el.title = 'Q ' + q[i] + ' → K ' + k[j] + (masked ? ' · 屏蔽' : '')
       el.setAttribute('aria-label', el.title)
       if (masked) {
         el.className = 'mask'
