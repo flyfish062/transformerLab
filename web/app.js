@@ -335,8 +335,8 @@ function invalidate() {
   step = 0
   focusStep = 0
   selected = 0
-  for (const id of ['tokens', 'error', 'prob', 'heat', 'bars', 'sample', 'focus']) {
-    $(id).textContent = ''
+  for (const id of ['tokens', 'error', 'prob', 'heat', 'sample', 'att-stats']) {
+    if ($(id)) $(id).textContent = ''
   }
 }
 
@@ -430,12 +430,14 @@ function heat() {
   function select(i) {
     selected = i
     grid.querySelectorAll('button').forEach(el => el.classList.toggle('selected', +el.dataset.r === i))
-    $('focus').textContent = t === 'enc' ? ('位置 ' + q[i] + ' · 主要关注') : ('预测 ' + y[i] + ' · 主要关注')
-    const topIdx = list(k.length)
-      .filter(j => !(t === 'dec' && j > i))
-      .sort((a, b) => m[i][b] - m[i][a])
-      .slice(0, 4)
-    $('bars').innerHTML = bars(topIdx.map(j => m[i][j]), topIdx.map(j => k[j]))
+    const valid = list(k.length).filter(j => !(t === 'dec' && j > i))
+    const bestJ = valid.reduce((a, b) => (m[i][b] > m[i][a] ? b : a), valid[0])
+    const modeNote = { cross: '跨层对齐', dec: '屏蔽未来位', enc: '双向全局' }[t]
+    $('att-stats').innerHTML = [
+      [t === 'enc' ? '当前位置' : '当前预测', t === 'enc' ? q[i] : String(y[i]), false],
+      ['最关注位', k[bestJ], true],
+      ['注意力机制', modeNote, false]
+    ].map(([a, b, acc]) => '<div class="stat"><span>' + a + '</span><b' + (acc ? ' class="accent"' : '') + '>' + b + '</b></div>').join('')
   }
 
   m.forEach((row, i) => {

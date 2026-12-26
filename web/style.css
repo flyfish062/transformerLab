@@ -192,6 +192,14 @@ h2 {
   grid-template-columns: repeat(4, 1fr);
 }
 
+.stats-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.stat b.accent {
+  color: var(--accent);
+}
+
 .stat {
   padding: 20px 20px;
   border-right: 1px solid var(--border);
@@ -999,14 +1007,14 @@ select {
   cursor: pointer;
 }
 
-.att-split {
-  grid-template-columns: 1.65fr 1fr;
-  align-items: center;
+.heat-center {
+  width: min(680px, 100%);
+  margin: 0 auto;
 }
 
 #heat {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   text-align: center;
   align-items: center;
   font-size: 14px;
@@ -1019,24 +1027,24 @@ select {
 
 #heat .axis {
   padding: 6px 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
 #heat .row-axis {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink-2);
   text-align: right;
-  padding-right: 8px;
+  padding-right: 10px;
 }
 
 #heat button {
   padding: 0;
-  height: clamp(36px, 4.4vw, 48px);
+  height: clamp(38px, 4.8vw, 52px);
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   font: inherit;
   cursor: pointer;
   transition: box-shadow 0.1s ease;
@@ -1067,8 +1075,8 @@ select {
 .heat-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 16px;
+  justify-content: center;
+  margin-top: 18px;
   font-size: 14px;
   color: var(--ink-3);
 }
@@ -1076,40 +1084,16 @@ select {
 .legend {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .scale {
   display: inline-block;
-  width: 112px;
-  height: 9px;
+  width: 128px;
+  height: 10px;
   border-radius: 999px;
   background: linear-gradient(to right, #f5f7fc, #1e40af);
   border: 1px solid var(--border);
-}
-
-.att-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.att-focus-title {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.att-bars .bars {
-  grid-template-columns: 36px 1fr;
-  margin: 14px 0;
-  font-size: 16px;
-}
-
-.att-bars .bars div {
-  height: 12px;
-  background: rgba(20, 20, 19, 0.08);
 }
 
 /* Training View */
