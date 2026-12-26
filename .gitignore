@@ -1,0 +1,11 @@
+__pycache__/
+.ipython*/
+.mpl/
+.runtime/
+.deps/
+.venv*/
+.ipynb_checkpoints/
+*.zip
+results/local.ipynb
+*.docx
+.env*

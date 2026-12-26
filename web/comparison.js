@@ -1,0 +1,1 @@
+globalThis.comparison=null
