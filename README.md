@@ -44,7 +44,11 @@ Notebook 可独立训练，不需要先跑脚本。修改源模块后用 python 
 
 ## 跨框架验证
 
-本机缺少 MindSpore，包索引连接超时。已保存六组 FP32 输入和 PyTorch 基准。可直接将 compare.py 和 results/inputs.npz 带到有 MindSpore 的 Linux CPU 环境，在项目目录执行 python compare.py。无需安装 PyTorch。将生成的 results/comparison.json 和 web/comparison.js 放回对应目录。重新训练后需重新生成输入并对照。
+**6/6 通过** · [GitHub Actions 第 4 次运行](https://github.com/flyfish062/transformerLab/actions/runs/51968280607) · [当前部署的完整 JSON](https://flyfish062.github.io/transformerLab/comparison.json)
+
+Windows CPU 上的 PyTorch 2.12.0.dev20260408+cu128 生成基准。GitHub Actions 在 Ubuntu CPU 上使用 Python 3.10、MindSpore 2.11.0 和 NumPy 1.26.4 读取相同的 results/inputs.npz。六组注意力权重最大绝对误差为 5.96e-7，输出最大绝对误差为 1.85e-6。真实模型第 2 层第 9 步的四个头，权重最大绝对误差为 5.36e-7。
+
+[首次尝试](https://github.com/flyfish062/transformerLab/actions/runs/51967054667)遇到 NumPy 2.2.6 与 MindSpore 二进制扩展不兼容。固定 NumPy 版本后通过，未调整容差。在单独的 Python 3.10 Linux 环境运行 `python -m pip install numpy==1.26.4 mindspore==2.11.0` 和 `python compare.py` 即可复测。
 
 无掩码、因果、填充、多头广播、异长交叉和真实投影均比较缩放分数、掩码后分数、权重及输出，记录最大误差、平均误差、MSE、allclose 和行和、屏蔽检查。atol 和 rtol 均为 1e-5。真实样本取解码器第 2 层第 9 步，Q 为 [1,4,9,8]，K/V 为 [1,4,10,8]。第 1 头用于图示。
 
@@ -56,4 +60,4 @@ Notebook 可独立训练，不需要先跑脚本。修改源模块后用 python 
 
 ## GitHub Pages
 
-在 Settings → Pages 选择 GitHub Actions。推送到 main 时，工作流先执行推理一致性和界面事件测试，随后仅发布 web 目录。也可在 Actions 手动运行并勾选 compare，使用 MindSpore 核对六组输入。启用对照时，所有检查通过后才部署该次结果。若要让后续常规发布保留该报告，请将对应的 web/comparison.js 和 results/comparison.json 一并提交。
+每次推送到 main 或手动运行 Transformer Lab 工作流，都会执行前端对照、界面事件测试和六组 MindSpore 验证。全部通过后自动发布 web 目录及 comparison.json。网页展示的是离线验证结果，浏览器端的序列预测仍由 JavaScript 实时计算。
