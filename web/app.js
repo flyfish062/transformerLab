@@ -120,8 +120,6 @@ function renderCompare() {
   const labels = ['PyTorch','昇思 MindSpore','绝对误差']
   const cells = [], readings = []
   function inspect(i) {
-    const pos = '第 ' + (1 + Math.floor(i / cols)) + ' 行 · 第 ' + (1 + i % cols) + ' 列'
-    $('ms-point').textContent = '第 1 头 · ' + pos
     readings.forEach((el,j) => { el.textContent = j === 2 ? fmt(maps[j][i]) : maps[j][i].toPrecision(9) })
     cells.forEach((cell,k) => cell.classList.toggle('chosen', k % maps[0].length === i))
   }
@@ -133,7 +131,7 @@ function renderCompare() {
     grid.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'
     m.forEach((v,i) => {
       const cell = document.createElement('button')
-      cell.setAttribute('aria-label', labels[j] + ' 第' + (1+Math.floor(i/cols)) + '行第' + (1+i%cols) + '列 ' + v)
+      cell.setAttribute('aria-label', labels[j] + ' 第1头 第' + (1+Math.floor(i/cols)) + '行第' + (1+i%cols) + '列 ' + v)
       cell.style.background = j === 2 ? 'rgba(217,119,6,' + (.05 + .95*v/(peak || 1)) + ')' : color(v)
       cell.onclick = cell.onfocus = cell.onmouseenter = () => inspect(i)
       cells.push(cell)
@@ -193,7 +191,7 @@ function renderTrain() {
   const high = cur.loss > 1
   const lossBarPct = Math.min(100, Math.max(8, (cur.loss / 2.9) * 100)).toFixed(0)
   const meanBarPct = Math.min(100, Math.max(6, (meanLoss / 2.9) * 100)).toFixed(0)
-  const stageLabel = meanLoss > 1.5 ? '误差高' : (meanLoss > 0.2 ? '收敛中' : '已收敛')
+
 
   const inpRow = '<div class="t-row"><span class="t-label">前缀输入</span>' +
     items.map((it, i) => '<div class="t-cell' + (i === 0 ? ' bos' : '') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.inp + '</div>').join('') + '</div>'
@@ -214,20 +212,14 @@ function renderTrain() {
     '<div class="bp-summary">' +
       '<div class="bp-panel">' +
         '<span class="bp-kicker">第 ' + (trainPos + 1) + ' 位 · 交叉熵</span>' +
-        '<div class="bp-formula">−log(p) · <b class="' + (high ? 'high' : '') + '">' + (cur.ok ? '偏低' : '偏高') + '</b></div>' +
+        '<div class="bp-formula"><b class="' + (high ? 'high' : '') + '">' + cur.loss.toFixed(3) + '</b></div>' +
         '<div class="bp-meter"><i class="' + (high ? 'high' : '') + '" style="width:' + lossBarPct + '%"></i></div>' +
       '</div>' +
       '<div class="bp-arrow">→</div>' +
       '<div class="bp-panel">' +
-        '<span class="bp-kicker">9 位平均 Loss</span>' +
-        '<div class="bp-formula"><b class="' + (meanLoss > 1 ? 'high' : '') + '">' + stageLabel + '</b></div>' +
+        '<span class="bp-kicker">9 位平均损失</span>' +
+        '<div class="bp-formula"><b class="' + (meanLoss > 1 ? 'high' : '') + '">' + meanLoss.toFixed(3) + '</b></div>' +
         '<div class="bp-meter"><i class="' + (meanLoss > 1 ? 'high' : '') + '" style="width:' + meanBarPct + '%"></i></div>' +
-      '</div>' +
-      '<div class="bp-arrow rev">→</div>' +
-      '<div class="bp-panel rev">' +
-        '<span class="bp-kicker">反向传播 · 更新权重</span>' +
-        '<div class="bp-formula"><b>Out → Dec → Enc</b></div>' +
-        '<div class="bp-subline"><span class="bp-pill-up">↑ 调高 ' + cur.tgt + '</span><span class="bp-pill-down">↓ 压低其余</span></div>' +
       '</div>' +
     '</div>'
 
