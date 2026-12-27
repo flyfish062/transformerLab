@@ -91,39 +91,36 @@
     <div class="hero">
       <div>
         <h1>华为昇思 MindSpore</h1>
-        <p class="lead">同一个注意力公式，两种掩码写法。这里对比项目中的两份实现。</p>
+        <p class="lead">本例中，PyTorch 标出要屏蔽的位置，MindSpore 标出要保留的位置。两种写法得到相同的注意力权重。</p>
       </div>
       <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
     </div>
     <article class="card" id="mask-demo">
       <div class="card-head">
-        <h2>哪些分数能参与计算？</h2>
+        <h2>掩码对比</h2>
         <button class="btn ghost" id="mask-reset">重置</button>
       </div>
-      <p class="mask-tip">点击分数切换屏蔽状态。PyTorch 判断为真就替换，昇思判断为真就保留。</p>
       <div class="mask-row">
         <div>原始分数</div>
         <div id="mask-input" class="mask-values"></div>
       </div>
       <div class="mask-row">
-        <div>PyTorch · 替换吗？<code>masked_fill(mask == 0, -1e9)</code></div>
+        <div>PyTorch</div>
         <div id="mask-fill" class="mask-values"></div>
       </div>
       <div class="mask-row">
-        <div>昇思 MindSpore · 保留吗？<code>where(keep, score, -1e9)</code></div>
+        <div>MindSpore</div>
         <div id="mask-keep" class="mask-values"></div>
       </div>
       <div class="mask-row">
-        <div>两边的 Softmax 权重</div>
+        <div>注意力权重</div>
         <div id="mask-prob" class="mask-values"></div>
       </div>
-      <p id="mask-caption" aria-live="polite"></p>
-      <p class="hint">浏览器示例 · 至少保留一个位置。下方热图展示两套框架的独立实测结果。</p>
     </article>
     <p id="ms-empty" class="lead">当前没有与模型匹配的实测报告。</p>
     <article id="ms-panel" class="card" hidden>
       <div class="card-head">
-        <h2>模型实测 · 注意力权重</h2>
+        <h2>注意力权重实测</h2>
         <span id="ms-status"></span>
       </div>
       <div id="ms-example">
@@ -136,12 +133,12 @@
       </div>
       <div class="ms-findings">
         <div>
-          <h2>数值对比</h2>
-          <p>对比全部 4 个头，权重最大绝对误差为 <b id="ms-weight"></b>，最终加权输出最大绝对误差为 <b id="ms-out"></b>。</p>
+          <h2>最大绝对误差</h2>
+          <p>注意力权重 <b id="ms-weight"></b>　加权输出 <b id="ms-out"></b></p>
         </div>
         <div>
-          <h2>面向华为昇腾的迁移</h2>
-          <p>昇思用 broadcast_to 将掩码扩展到各个头，再用 where 筛选分数。复用原模型的 Q、K、V 即可验证迁移精度。昇腾性能未实测。</p>
+          <h2>算子迁移</h2>
+          <p>昇思直接使用原模型的查询、键和值，无需重新训练即可核对结果。</p>
         </div>
       </div>
     </article>

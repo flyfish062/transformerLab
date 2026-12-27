@@ -489,29 +489,24 @@ select {
 }
 
 /* MindSpore */
-#mask-demo .card-head { margin-bottom: 4px; flex-wrap: wrap; }
-.mask-tip, #mask-caption { font-size: 15px; color: var(--ink-2); margin-bottom: 14px; }
-.mask-row { display: grid; grid-template-columns: minmax(310px, 36%) 1fr; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); font-size: 15px; font-weight: 500; }
-.mask-row code { display: block; font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+#mask-demo .card-head { margin-bottom: 18px; flex-wrap: wrap; }
+.mask-row { display: grid; grid-template-columns: minmax(135px, 22%) 1fr; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); font-size: 15px; font-weight: 500; }
 .mask-values { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; text-align: center; }
-.mask-values button, .mask-values span { padding: 6px 0; font-size: 14px; color: var(--ink-2); border-radius: var(--radius-sm); }
+.mask-values button, .mask-values span { padding: 10px 0; font-size: 15px; color: var(--ink-2); border-radius: var(--radius-sm); }
 .mask-values button { cursor: pointer; background: var(--surface); border: 1px solid var(--border-strong); font: 600 19px/1.3 var(--font-mono); color: var(--ink); }
 .mask-values button:hover:not(:disabled) { border-color: var(--accent); }
 .mask-values button:disabled { cursor: default; }
-.mask-values button[aria-pressed=true] { background: #fff7ed; border-color: #fed7aa; color: #9a4605; }
-.mask-values small { display: block; font: 12px/1.6 var(--font-sans); }
+.mask-values button[aria-pressed=true] { text-decoration: line-through; background: #fff7ed; border-color: #fed7aa; color: #9a4605; }
 .mask-values span { background: var(--surface-2); }
 #mask-fill .hit { color: #9a4605; background: #fff7ed; }
 #mask-keep .hit { color: var(--accent); background: var(--accent-soft); }
 #mask-prob span { background: transparent; color: var(--ink); font: 600 16px var(--font-mono); }
 #mask-prob i { display: block; height: 5px; background: var(--accent); margin: 9px 0 0; border-radius: 10px; transition: width .2s; }
 #mask-prob span { background: linear-gradient(var(--surface-2),var(--surface-2)) center bottom 6px / 100% 5px no-repeat; }
-#mask-caption { margin: 8px 0; }
 @media (max-width: 760px) {
   .mask-row { grid-template-columns: 1fr; gap: 8px; }
   .mask-values { gap: 5px; }
   #mask-prob span { font-size: 13px; }
-  .mask-row code { font-size: 12px; overflow-wrap: anywhere; }
 }
 
 #mindspore .ms-ok { color: var(--ok); }
@@ -532,7 +527,6 @@ select {
 .ms-findings { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
 .ms-findings p { font-size: 15px; line-height: 1.85; color: var(--ink-2); margin-top: 8px; }
 .ms-findings b { font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
-.ms-findings code { color: var(--ink); font-size: 14px; }
 #ms-maps > div:nth-child(2) { color: var(--accent); font-weight: 600; }
 #ms-maps > div:first-child output { color: var(--ink); }
 #mindspore .card-head { flex-wrap: wrap; }

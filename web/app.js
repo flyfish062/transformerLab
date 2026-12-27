@@ -76,20 +76,16 @@ function maskDemo() {
       b.setAttribute('aria-pressed', !keep[i])
       b.setAttribute('aria-label', '第 ' + (i+1) + ' 位，分数 ' + scores[i] + '，切换屏蔽')
       b.disabled = keep[i] && count === 1
-      b.innerHTML = scores[i] + '<small>' + (keep[i] ? '保留' : '屏蔽') + '</small>'
+      b.textContent = scores[i]
     })
     function row(values, test) {
       return values.map((x,i) => '<span class="' + (test[i] ? 'hit' : '') + '">' +
-        (test[i] ? '真' : '假') + '<small>→ ' + (x === -1e9 ? '−1e9' : x) + '</small></span>').join('')
+        (x === -1e9 ? '屏蔽' : x) + '</span>').join('')
     }
     $('mask-fill').innerHTML = row(filled, replace)
     $('mask-keep').innerHTML = row(chosen, keep)
     $('mask-prob').innerHTML = weights.map(w => '<span>' + (w*100).toFixed(1) +
       '%<i style="width:' + w*100 + '%"></i></span>').join('')
-    const blocked = scores.map((_,i) => i+1).filter((_,i) => !keep[i])
-    $('mask-caption').textContent = blocked.length
-      ? '第 ' + blocked.join('、') + ' 位在两边都被设为 −1e9，权重为 0。其余位置重新分配 100% 的权重。'
-      : '所有分数都保留。试试屏蔽最高分 3，看权重如何重新分配。'
   }
   $('mask-reset').onclick = () => { keep = initial.slice(); update() }
   update()
@@ -106,7 +102,7 @@ function renderCompare() {
   $('compare-card').hidden = $('ms-panel').hidden = $('ms-json').hidden = false
   $('compare').textContent = 'PyTorch 与华为昇思 MindSpore · 缩放点积注意力 · ' + pass + ' / 6 项通过'
   $('ms-empty').hidden = true
-  $('ms-status').textContent = trained.ok ? '与 PyTorch 在容差内一致' : '未通过数值验证'
+  $('ms-status').textContent = trained.ok ? '误差在允许范围内' : '未通过数值验证'
   $('ms-status').className = trained.ok ? 'ms-ok' : 'ms-fail'
   $('ms-weight').textContent = fmt(trained.metrics.weights.max)
   $('ms-out').textContent = fmt(trained.metrics.out.max)
@@ -117,7 +113,7 @@ function renderCompare() {
   const cells = [], readings = []
   function inspect(i) {
     const pos = '第 ' + (1 + Math.floor(i / cols)) + ' 行 · 第 ' + (1 + i % cols) + ' 列'
-    $('ms-point').textContent = '第 1 头 · ' + pos + '　·　点选格子对照数值'
+    $('ms-point').textContent = '第 1 头 · ' + pos
     readings.forEach((el,j) => { el.textContent = j === 2 ? fmt(maps[j][i]) : maps[j][i].toPrecision(9) })
     cells.forEach((cell,k) => cell.classList.toggle('chosen', k % maps[0].length === i))
   }
