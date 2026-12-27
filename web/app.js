@@ -49,6 +49,53 @@ const color = v => 'rgb(' + [
 ].join(',') + ')'
 
 
+// A browser illustration, independent of the measured framework report.
+function maskDemo() {
+  const scores = [1, 3, 2, 0]
+  const initial = [true, false, true, true]
+  let keep = initial.slice()
+  const buttons = scores.map((score,i) => {
+    const button = document.createElement('button')
+    button.onclick = () => {
+      if (keep[i] && keep.filter(Boolean).length === 1) return
+      keep[i] = !keep[i]
+      update()
+    }
+    $('mask-input').append(button)
+    return button
+  })
+  function update() {
+    const replace = keep.map(k => !k)
+    const filled = scores.map((s,i) => replace[i] ? -1e9 : s)
+    const chosen = scores.map((s,i) => keep[i] ? s : -1e9)
+    const exp = filled.map(s => Math.exp(s - Math.max(...filled)))
+    const total = exp.reduce((a,b) => a + b, 0)
+    const weights = exp.map(x => x / total)
+    const count = keep.filter(Boolean).length
+    buttons.forEach((b,i) => {
+      b.setAttribute('aria-pressed', !keep[i])
+      b.setAttribute('aria-label', '第 ' + (i+1) + ' 位，分数 ' + scores[i] + '，切换屏蔽')
+      b.disabled = keep[i] && count === 1
+      b.innerHTML = scores[i] + '<small>' + (keep[i] ? '保留' : '屏蔽') + '</small>'
+    })
+    function row(values, test) {
+      return values.map((x,i) => '<span class="' + (test[i] ? 'hit' : '') + '">' +
+        (test[i] ? '真' : '假') + '<small>→ ' + (x === -1e9 ? '−1e9' : x) + '</small></span>').join('')
+    }
+    $('mask-fill').innerHTML = row(filled, replace)
+    $('mask-keep').innerHTML = row(chosen, keep)
+    $('mask-prob').innerHTML = weights.map(w => '<span>' + (w*100).toFixed(1) +
+      '%<i style="width:' + w*100 + '%"></i></span>').join('')
+    const blocked = scores.map((_,i) => i+1).filter((_,i) => !keep[i])
+    $('mask-caption').textContent = blocked.length
+      ? '第 ' + blocked.join('、') + ' 位在两边都被设为 −1e9，权重为 0。其余位置重新分配 100% 的权重。'
+      : '所有分数都保留。试试屏蔽最高分 3，看权重如何重新分配。'
+  }
+  $('mask-reset').onclick = () => { keep = initial.slice(); update() }
+  update()
+}
+maskDemo()
+
 function renderCompare() {
   const a = comparison
   if (!a || a.id !== c.id || a.cases?.length !== 6) return
