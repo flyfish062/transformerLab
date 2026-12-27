@@ -22,6 +22,7 @@
       <a href="#train">训练</a>
       <a href="#infer">推理</a>
       <a href="#attention">注意力</a>
+      <a href="#mindspore">MindSpore</a>
     </div>
   </nav>
 </header>
@@ -79,10 +80,37 @@
 
     <article id="compare-card" class="card" hidden>
       <div class="card-head">
-        <h2>跨框架验证</h2>
+        <h2>跨框架验证</h2><a class="btn" href="#mindspore">查看 MindSpore →</a>
       </div>
       <div id="compare"></div>
     </article>
+  </section>
+
+
+  <section hidden id="mindspore">
+    <div class="hero">
+      <h1>MindSpore 算子验证</h1>
+      <a class="btn" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
+    </div>
+    <article class="card">
+      <div class="card-head"><h2>缩放点积注意力</h2><strong id="ms-status"></strong></div>
+      <p>将同一组 Q、K、V 和掩码交给两个框架，逐步比较计算结果。</p>
+      <p class="ms-note" id="ms-env">当前没有与模型匹配的实测报告。</p>
+      <div id="ms-panel" hidden>
+        <div id="ms-cases" aria-label="测试用例"></div>
+        <div id="ms-result" aria-live="polite"></div>
+      </div>
+    </article>
+    <article class="card" id="ms-example" hidden>
+      <div class="card-head"><h2>训练后模型 · 交叉注意力</h2><span class="ms-note">解码第 9 步 · 末层 · 第 1 头</span></div>
+      <div id="ms-maps"></div>
+      <p class="ms-note" id="ms-scale"></p>
+      <div id="ms-point" aria-live="polite"></div>
+    </article>
+    <div class="ms-links">
+      <a href="https://github.com/flyfish062/transformerLab/actions">GitHub Actions 运行记录 ↗</a>
+      <a hidden id="ms-json" href="comparison.json" download>下载实测报告 ↓</a>
+    </div>
   </section>
 
   <section hidden id="train">

@@ -48,26 +48,86 @@ const color = v => 'rgb(' + [
   Math.round(252 - 77 * v)
 ].join(',') + ')'
 
+
 function renderCompare() {
-  const card = $('compare-card')
-  if (!comparison || comparison.id !== c.id) {
-    if (card) card.hidden = true
-    return
-  }
-  if (card) card.hidden = false
   const a = comparison
+  const cases = {
+    plain: ['无掩码', '每个查询都能访问全部键，检验基础计算。'],
+    causal: ['因果掩码', '屏蔽未来位置，检查模型是否只能关注当前及之前的位置。'],
+    padding: ['填充掩码', '两条样本的有效长度不同，填充位置的权重应为零。'],
+    broadcast: ['多头广播', '将同一份掩码扩展到四个注意力头，检查各头的屏蔽结果。'],
+    cross: ['交叉注意力', '用 5 个查询匹配 7 个键，检查不同序列长度下的计算。'],
+    trained: ['训练后模型', '取解码器第 9 步的末层交叉注意力，比较全部 4 个头。']
+  }
+  if (!a || a.id !== c.id || a.cases?.length !== 6 ||
+      !Object.keys(cases).every(k => a.cases.some(v => v.name === k))) return
+  const fmt = n => n === 0 ? '0' : n.toExponential(2)
+  const status = ok => ok ? '<b class="ms-ok">通过</b>' : '<b class="ms-fail">未通过</b>'
   const pass = a.cases.filter(v => v.ok).length
-  $('compare').innerHTML =
-    '<div class="compare-status"><span class="dot"></span>PyTorch / MindSpore · ' + pass + '/' + a.cases.length + ' 通过</div>' +
-    '<div class="maps">' + a.maps.map((m, i) => {
-      const max = i === 2 ? Math.max(...m.flat()) : 1
-      return '<section>' + ['PyTorch', 'MindSpore', '绝对误差'][i] +
-        '<div>' + m.flat().map(v => '<i title="' + v + '" style="background:' + color(v / (max || 1)) + '"></i>').join('') + '</div></section>'
-    }).join('') + '</div>' +
-    a.cases.map(v =>
-      '<details><summary>' + v.name + ' · ' + (v.ok ? 'PASS' : 'FAIL') + ' · max ' + v.metrics.weights.max.toExponential(2) + '</summary>' +
-      '<pre>' + JSON.stringify(v, null, 2) + '</pre></details>'
-    ).join('')
+  const summary = pass + ' / 6 项通过'
+  $('compare-card').hidden = $('ms-panel').hidden = $('ms-json').hidden = false
+  $('compare').textContent = 'PyTorch 与 MindSpore · 缩放点积注意力 · ' + summary
+  $('ms-status').textContent = summary
+  $('ms-status').className = pass === 6 ? 'ms-ok' : 'ms-fail'
+  $('ms-env').textContent = 'GitHub Actions 实测 · MindSpore ' + a.mindspore + ' / PyTorch ' + a.torch + ' · ' + a.device + ' · ' + a.dtype
+  const stages = [
+    ['raw','缩放打分','QKᵀ / √dₖ'],
+    ['masked','应用掩码','ops.where'],
+    ['weights','注意力权重','ops.softmax'],
+    ['out','加权输出','ops.matmul(P, V)']
+  ]
+  function show(v) {
+    $('ms-cases').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.name === v.name))
+    const shapes = v.shapes.map((s,i) => ['Q','K','V','Mask'][i] + ' ' + (s ? s.join('×') : '无')).join('  ·  ')
+    $('ms-result').innerHTML = '<p>' + cases[v.name][1] + ' ' + status(v.ok) + '</p><p class="ms-note mono">' + shapes + '</p>' +
+      '<div class="ms-grid">' + stages.map(([key,label,op]) => {
+        const m = v.metrics[key]
+        return '<div><strong>' + label + '</strong> ' + status(m.ok) + '<code>' +
+          (key === 'masked' && !v.shapes[3] ? '直通' : op) + '</code>最大绝对误差<output>' + fmt(m.max) +
+          '</output>平均绝对误差 ' + fmt(m.mean) + '</div>'
+      }).join('') + '</div>' +
+      '<p class="ms-note">MindSpore 行和与 1 的最大偏差 ' + fmt(v.ms.row) +
+      (v.shapes[3] ? ' · 被屏蔽位置最大权重 ' + fmt(v.ms.blocked) : '') +
+      ' · 逐元素比较 atol = ' + a.atol + '，rtol = ' + a.rtol + '</p>'
+    $('ms-example').hidden = v.name !== 'trained'
+  }
+  for (const v of a.cases) {
+    const b = document.createElement('button')
+    b.textContent = cases[v.name][0] + (v.ok ? '' : ' ×')
+    b.dataset.name = v.name
+    b.onclick = () => show(v)
+    $('ms-cases').append(b)
+  }
+  show(a.cases.find(v => v.name === 'trained'))
+  const maps = a.maps.map(m => m.flat())
+  const peak = Math.max(...maps[2])
+  const cols = a.maps[0][0].length
+  const labels = ['PyTorch','MindSpore','绝对误差']
+  const cells = []
+  function inspect(i) {
+    const pos = '第 ' + (1 + Math.floor(i / cols)) + ' 行 · 第 ' + (1 + i % cols) + ' 列'
+    $('ms-point').textContent = pos + '　' + maps.map((m,j) => labels[j] + ' ' + (j === 2 ? fmt(m[i]) : m[i].toPrecision(9))).join('　')
+    cells.forEach((cell,k) => cell.classList.toggle('chosen', k % maps[0].length === i))
+  }
+  maps.forEach((m,j) => {
+    const panel = document.createElement('div')
+    panel.textContent = labels[j]
+    const grid = document.createElement('div')
+    grid.className = 'ms-matrix'
+    grid.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'
+    m.forEach((v,i) => {
+      const cell = document.createElement('button')
+      cell.setAttribute('aria-label', labels[j] + ' 第' + (1+Math.floor(i/cols)) + '行第' + (1+i%cols) + '列 ' + v)
+      cell.style.background = j === 2 ? 'rgba(217,119,6,' + (.05 + .95*v/(peak || 1)) + ')' : color(v)
+      cell.onclick = cell.onfocus = cell.onmouseenter = () => inspect(i)
+      cells.push(cell)
+      grid.append(cell)
+    })
+    panel.append(grid)
+    $('ms-maps').append(panel)
+  })
+  $('ms-scale').textContent = '行对应查询，列对应输入。蓝色表示权重（0–1），橙色单独放大误差（0–' + fmt(peak) + '）。点选任意格子对照数值。'
+  inspect(maps[2].indexOf(peak))
 }
 renderCompare()
 
@@ -482,7 +542,7 @@ for (const id of ['type', 'layer', 'head', 'values']) {
 function route() {
   stop()
   stopTrain()
-  const id = ['train', 'infer', 'attention'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
+  const id = ['train', 'infer', 'attention', 'mindspore'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
   if (id === 'attention' && !ready()) {
     location.hash = 'infer'
     return
