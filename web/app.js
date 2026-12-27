@@ -67,7 +67,9 @@ function renderCompare() {
   const summary = pass + ' / 6 项通过'
   $('compare-card').hidden = $('ms-panel').hidden = $('ms-json').hidden = false
   $('compare').textContent = 'PyTorch 与 MindSpore · 缩放点积注意力 · ' + summary
-  $('ms-status').textContent = summary
+  $('ms-empty').hidden = true
+  $('ms-version').textContent = 'MindSpore ' + a.mindspore + ' · ' + a.device
+  $('ms-status').textContent = pass + ' / 6'
   $('ms-status').className = pass === 6 ? 'ms-ok' : 'ms-fail'
   $('ms-env').textContent = 'GitHub Actions 实测 · MindSpore ' + a.mindspore + ' / PyTorch ' + a.torch + ' · ' + a.device + ' · ' + a.dtype
   const stages = [
@@ -77,23 +79,31 @@ function renderCompare() {
     ['out','加权输出','ops.matmul(P, V)']
   ]
   function show(v) {
-    $('ms-cases').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.name === v.name))
-    const shapes = v.shapes.map((s,i) => ['Q','K','V','Mask'][i] + ' ' + (s ? s.join('×') : '无')).join('  ·  ')
-    $('ms-result').innerHTML = '<p>' + cases[v.name][1] + ' ' + status(v.ok) + '</p><p class="ms-note mono">' + shapes + '</p>' +
+    $('ms-cases').querySelectorAll('button').forEach(b => {
+      const selected = b.dataset.name === v.name
+      b.setAttribute('aria-pressed', selected)
+      b.classList.toggle('active', selected)
+    })
+    $('ms-weight').textContent = fmt(v.metrics.weights.max)
+    $('ms-out').textContent = fmt(v.metrics.out.max)
+    $('ms-verdict').innerHTML = status(v.ok)
+    $('ms-shape').textContent = v.shapes.map((s,i) => ['Q','K','V','Mask'][i] + ' ' + (s ? s.join('×') : '无')).join('  ·  ')
+    $('ms-result').innerHTML = '<h2>缩放点积注意力</h2><p>' + cases[v.name][1] + '</p>' +
       '<div class="ms-grid">' + stages.map(([key,label,op]) => {
         const m = v.metrics[key]
-        return '<div><strong>' + label + '</strong> ' + status(m.ok) + '<code>' +
-          (key === 'masked' && !v.shapes[3] ? '直通' : op) + '</code>最大绝对误差<output>' + fmt(m.max) +
-          '</output>平均绝对误差 ' + fmt(m.mean) + '</div>'
-      }).join('') + '</div>' +
-      '<p class="ms-note">MindSpore 行和与 1 的最大偏差 ' + fmt(v.ms.row) +
+        return '<div><strong>' + label + '</strong>' + (m.ok ? '' : status(false)) + '<code>' +
+          (key === 'masked' && !v.shapes[3] ? '直通' : op) + '</code><span>最大绝对误差</span><output>' + fmt(m.max) +
+          '</output>平均 ' + fmt(m.mean) + '</div>'
+      }).join('') + '</div>'
+    $('ms-check').textContent = 'MindSpore 行和与 1 的最大偏差 ' + fmt(v.ms.row) +
       (v.shapes[3] ? ' · 被屏蔽位置最大权重 ' + fmt(v.ms.blocked) : '') +
-      ' · 逐元素比较 atol = ' + a.atol + '，rtol = ' + a.rtol + '</p>'
+      ' · atol = ' + a.atol + ' · rtol = ' + a.rtol
     $('ms-example').hidden = v.name !== 'trained'
   }
   for (const v of a.cases) {
     const b = document.createElement('button')
     b.textContent = cases[v.name][0] + (v.ok ? '' : ' ×')
+    b.className = 'tab'
     b.dataset.name = v.name
     b.onclick = () => show(v)
     $('ms-cases').append(b)
@@ -103,10 +113,11 @@ function renderCompare() {
   const peak = Math.max(...maps[2])
   const cols = a.maps[0][0].length
   const labels = ['PyTorch','MindSpore','绝对误差']
-  const cells = []
+  const cells = [], readings = []
   function inspect(i) {
     const pos = '第 ' + (1 + Math.floor(i / cols)) + ' 行 · 第 ' + (1 + i % cols) + ' 列'
-    $('ms-point').textContent = pos + '　' + maps.map((m,j) => labels[j] + ' ' + (j === 2 ? fmt(m[i]) : m[i].toPrecision(9))).join('　')
+    $('ms-point').textContent = pos + '　·　点选格子对照数值'
+    readings.forEach((el,j) => { el.textContent = j === 2 ? fmt(maps[j][i]) : maps[j][i].toPrecision(9) })
     cells.forEach((cell,k) => cell.classList.toggle('chosen', k % maps[0].length === i))
   }
   maps.forEach((m,j) => {
@@ -124,9 +135,12 @@ function renderCompare() {
       grid.append(cell)
     })
     panel.append(grid)
+    const value = document.createElement('output')
+    readings.push(value)
+    panel.append(value)
     $('ms-maps').append(panel)
   })
-  $('ms-scale').textContent = '行对应查询，列对应输入。蓝色表示权重（0–1），橙色单独放大误差（0–' + fmt(peak) + '）。点选任意格子对照数值。'
+  $('ms-scale').textContent = fmt(peak)
   inspect(maps[2].indexOf(peak))
 }
 renderCompare()

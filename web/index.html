@@ -90,26 +90,47 @@
   <section hidden id="mindspore">
     <div class="hero">
       <h1>MindSpore 算子验证</h1>
-      <a class="btn" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
-    </div>
-    <article class="card">
-      <div class="card-head"><h2>缩放点积注意力</h2><strong id="ms-status"></strong></div>
-      <p>将同一组 Q、K、V 和掩码交给两个框架，逐步比较计算结果。</p>
-      <p class="ms-note" id="ms-env">当前没有与模型匹配的实测报告。</p>
-      <div id="ms-panel" hidden>
-        <div id="ms-cases" aria-label="测试用例"></div>
-        <div id="ms-result" aria-live="polite"></div>
+      <div class="sample-bar">
+        <span id="ms-version" class="sample-chip mono">缩放点积注意力</span>
+        <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
       </div>
-    </article>
-    <article class="card" id="ms-example" hidden>
-      <div class="card-head"><h2>训练后模型 · 交叉注意力</h2><span class="ms-note">解码第 9 步 · 末层 · 第 1 头</span></div>
-      <div id="ms-maps"></div>
-      <p class="ms-note" id="ms-scale"></p>
-      <div id="ms-point" aria-live="polite"></div>
-    </article>
+    </div>
+    <p id="ms-empty" class="lead">当前没有与模型匹配的实测报告。</p>
+    <div id="ms-panel" hidden>
+      <div class="stats stats-3">
+        <div class="stat"><span>验证通过</span><b id="ms-status"></b></div>
+        <div class="stat"><span>权重最大误差</span><b class="accent" id="ms-weight"></b></div>
+        <div class="stat"><span>输出最大误差</span><b id="ms-out"></b></div>
+      </div>
+      <article class="card">
+        <div class="att-toolbar">
+          <div class="tabs" role="group" id="ms-cases" aria-label="测试用例"></div>
+          <span id="ms-verdict"></span>
+        </div>
+        <div id="ms-example" hidden>
+          <div class="card-head">
+            <h2>交叉注意力</h2>
+            <span class="hint">解码第 9 步 · 末层 · 第 1 头</span>
+          </div>
+          <div id="ms-maps"></div>
+          <div class="heat-meta">
+            <span class="legend">权重 <i class="scale"></i> 1</span>
+            <span class="legend">误差 <i class="scale"></i> <span id="ms-scale"></span></span>
+          </div>
+          <div id="ms-point" class="hint"></div>
+        </div>
+        <div id="ms-result" aria-live="polite"></div>
+        <details class="ms-details">
+          <summary>验证细节</summary>
+          <p id="ms-shape" class="mono"></p>
+          <p id="ms-check"></p>
+          <p id="ms-env"></p>
+        </details>
+      </article>
+    </div>
     <div class="ms-links">
-      <a href="https://github.com/flyfish062/transformerLab/actions">GitHub Actions 运行记录 ↗</a>
-      <a hidden id="ms-json" href="comparison.json" download>下载实测报告 ↓</a>
+      <a class="link" href="https://github.com/flyfish062/transformerLab/actions">运行记录 ↗</a>
+      <a class="link" hidden id="ms-json" href="comparison.json" download>下载实测报告 ↓</a>
     </div>
   </section>
 
