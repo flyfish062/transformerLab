@@ -68,9 +68,14 @@ function maskDemo() {
     const replace = keep.map(k => !k)
     const filled = scores.map((s,i) => replace[i] ? -1e9 : s)
     const chosen = scores.map((s,i) => keep[i] ? s : -1e9)
-    const exp = filled.map(s => Math.exp(s - Math.max(...filled)))
-    const total = exp.reduce((a,b) => a + b, 0)
-    const weights = exp.map(x => x / total)
+    function softmax(values) {
+      const peak = Math.max(...values)
+      const exp = values.map(x => Math.exp(x - peak))
+      const total = exp.reduce((a,b) => a + b, 0)
+      return exp.map(x => x / total)
+    }
+    const weights = softmax(filled)
+    const other = softmax(chosen)
     const count = keep.filter(Boolean).length
     buttons.forEach((b,i) => {
       b.setAttribute('aria-pressed', !keep[i])
@@ -78,12 +83,15 @@ function maskDemo() {
       b.disabled = keep[i] && count === 1
       b.textContent = scores[i]
     })
-    function row(values, test) {
-      return values.map((x,i) => '<span class="' + (test[i] ? 'hit' : '') + '">' +
-        (x === -1e9 ? '屏蔽' : x) + '</span>').join('')
+    function flags(condition) {
+      return condition.map(on => '<span class="' + (on ? 'hit' : '') + '">' + Number(on) + '</span>').join('')
     }
-    $('mask-fill').innerHTML = row(filled, replace)
-    $('mask-keep').innerHTML = row(chosen, keep)
+    $('mask-fill').innerHTML = flags(replace)
+    $('mask-keep').innerHTML = flags(keep)
+    if (weights.some((w,i) => w !== other[i])) {
+      $('mask-prob').textContent = '权重不一致'
+      return
+    }
     $('mask-prob').innerHTML = weights.map(w => '<span>' + (w*100).toFixed(1) +
       '%<i style="width:' + w*100 + '%"></i></span>').join('')
   }

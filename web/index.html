@@ -91,13 +91,13 @@
     <div class="hero">
       <div>
         <h1>华为昇思 MindSpore</h1>
-        <p class="lead">本例中，PyTorch 标出要屏蔽的位置，MindSpore 标出要保留的位置。两种写法得到相同的注意力权重。</p>
+        <p class="lead">本例中，PyTorch 选出要屏蔽的位置，MindSpore 选出要保留的位置。两组标记互补，最终权重相同。</p>
       </div>
       <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
     </div>
     <article class="card" id="mask-demo">
       <div class="card-head">
-        <h2>掩码对比</h2>
+        <h2>掩码条件对比</h2>
         <button class="btn ghost" id="mask-reset">重置</button>
       </div>
       <div class="mask-row">
@@ -105,11 +105,11 @@
         <div id="mask-input" class="mask-values"></div>
       </div>
       <div class="mask-row">
-        <div>PyTorch</div>
+        <div>PyTorch · 1 表示屏蔽</div>
         <div id="mask-fill" class="mask-values"></div>
       </div>
       <div class="mask-row">
-        <div>MindSpore</div>
+        <div>MindSpore · 1 表示保留</div>
         <div id="mask-keep" class="mask-values"></div>
       </div>
       <div class="mask-row">

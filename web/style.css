@@ -490,7 +490,7 @@ select {
 
 /* MindSpore */
 #mask-demo .card-head { margin-bottom: 18px; flex-wrap: wrap; }
-.mask-row { display: grid; grid-template-columns: minmax(135px, 22%) 1fr; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); font-size: 15px; font-weight: 500; }
+.mask-row { display: grid; grid-template-columns: minmax(185px, 22%) 1fr; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); font-size: 15px; font-weight: 500; }
 .mask-values { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; text-align: center; }
 .mask-values button, .mask-values span { padding: 10px 0; font-size: 15px; color: var(--ink-2); border-radius: var(--radius-sm); }
 .mask-values button { cursor: pointer; background: var(--surface); border: 1px solid var(--border-strong); font: 600 19px/1.3 var(--font-mono); color: var(--ink); }
@@ -498,6 +498,7 @@ select {
 .mask-values button:disabled { cursor: default; }
 .mask-values button[aria-pressed=true] { text-decoration: line-through; background: #fff7ed; border-color: #fed7aa; color: #9a4605; }
 .mask-values span { background: var(--surface-2); }
+#mask-fill span, #mask-keep span { font: 600 17px/1.4 var(--font-mono); }
 #mask-fill .hit { color: #9a4605; background: #fff7ed; }
 #mask-keep .hit { color: var(--accent); background: var(--accent-soft); }
 #mask-prob span { background: transparent; color: var(--ink); font: 600 16px var(--font-mono); }
