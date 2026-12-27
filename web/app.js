@@ -51,72 +51,26 @@ const color = v => 'rgb(' + [
 
 function renderCompare() {
   const a = comparison
-  const cases = {
-    plain: ['无掩码', '每个查询都能访问全部键，检验基础计算。'],
-    causal: ['因果掩码', '屏蔽未来位置，检查模型是否只能关注当前及之前的位置。'],
-    padding: ['填充掩码', '两条样本的有效长度不同，填充位置的权重应为零。'],
-    broadcast: ['多头广播', '将同一份掩码扩展到四个注意力头，检查各头的屏蔽结果。'],
-    cross: ['交叉注意力', '用 5 个查询匹配 7 个键，检查不同序列长度下的计算。'],
-    trained: ['训练后模型', '取解码器第 9 步的末层交叉注意力，比较全部 4 个头。']
-  }
-  if (!a || a.id !== c.id || a.cases?.length !== 6 ||
-      !Object.keys(cases).every(k => a.cases.some(v => v.name === k))) return
+  if (!a || a.id !== c.id || a.cases?.length !== 6) return
+  const trained = a.cases.find(v => v.name === 'trained')
+  if (!trained || a.maps?.length !== 3) return
   const fmt = n => n === 0 ? '0' : n.toExponential(2)
-  const status = ok => ok ? '<b class="ms-ok">通过</b>' : '<b class="ms-fail">未通过</b>'
   const pass = a.cases.filter(v => v.ok).length
-  const summary = pass + ' / 6 项通过'
   $('compare-card').hidden = $('ms-panel').hidden = $('ms-json').hidden = false
-  $('compare').textContent = 'PyTorch 与 MindSpore · 缩放点积注意力 · ' + summary
+  $('compare').textContent = 'PyTorch 与华为昇思 MindSpore · 缩放点积注意力 · ' + pass + ' / 6 项通过'
   $('ms-empty').hidden = true
-  $('ms-version').textContent = 'MindSpore ' + a.mindspore + ' · ' + a.device
-  $('ms-status').textContent = pass + ' / 6'
-  $('ms-status').className = pass === 6 ? 'ms-ok' : 'ms-fail'
-  $('ms-env').textContent = 'GitHub Actions 实测 · MindSpore ' + a.mindspore + ' / PyTorch ' + a.torch + ' · ' + a.device + ' · ' + a.dtype
-  const stages = [
-    ['raw','缩放打分','QKᵀ / √dₖ'],
-    ['masked','应用掩码','ops.where'],
-    ['weights','注意力权重','ops.softmax'],
-    ['out','加权输出','ops.matmul(P, V)']
-  ]
-  function show(v) {
-    $('ms-cases').querySelectorAll('button').forEach(b => {
-      const selected = b.dataset.name === v.name
-      b.setAttribute('aria-pressed', selected)
-      b.classList.toggle('active', selected)
-    })
-    $('ms-weight').textContent = fmt(v.metrics.weights.max)
-    $('ms-out').textContent = fmt(v.metrics.out.max)
-    $('ms-verdict').innerHTML = status(v.ok)
-    $('ms-shape').textContent = v.shapes.map((s,i) => ['Q','K','V','Mask'][i] + ' ' + (s ? s.join('×') : '无')).join('  ·  ')
-    $('ms-result').innerHTML = '<h2>缩放点积注意力</h2><p>' + cases[v.name][1] + '</p>' +
-      '<div class="ms-grid">' + stages.map(([key,label,op]) => {
-        const m = v.metrics[key]
-        return '<div><strong>' + label + '</strong>' + (m.ok ? '' : status(false)) + '<code>' +
-          (key === 'masked' && !v.shapes[3] ? '直通' : op) + '</code><span>最大绝对误差</span><output>' + fmt(m.max) +
-          '</output>平均 ' + fmt(m.mean) + '</div>'
-      }).join('') + '</div>'
-    $('ms-check').textContent = 'MindSpore 行和与 1 的最大偏差 ' + fmt(v.ms.row) +
-      (v.shapes[3] ? ' · 被屏蔽位置最大权重 ' + fmt(v.ms.blocked) : '') +
-      ' · atol = ' + a.atol + ' · rtol = ' + a.rtol
-    $('ms-example').hidden = v.name !== 'trained'
-  }
-  for (const v of a.cases) {
-    const b = document.createElement('button')
-    b.textContent = cases[v.name][0] + (v.ok ? '' : ' ×')
-    b.className = 'tab'
-    b.dataset.name = v.name
-    b.onclick = () => show(v)
-    $('ms-cases').append(b)
-  }
-  show(a.cases.find(v => v.name === 'trained'))
+  $('ms-status').textContent = trained.ok ? '与 PyTorch 在容差内一致' : '未通过数值验证'
+  $('ms-status').className = trained.ok ? 'ms-ok' : 'ms-fail'
+  $('ms-weight').textContent = fmt(trained.metrics.weights.max)
+  $('ms-out').textContent = fmt(trained.metrics.out.max)
   const maps = a.maps.map(m => m.flat())
   const peak = Math.max(...maps[2])
   const cols = a.maps[0][0].length
-  const labels = ['PyTorch','MindSpore','绝对误差']
+  const labels = ['PyTorch','昇思 MindSpore','绝对误差']
   const cells = [], readings = []
   function inspect(i) {
     const pos = '第 ' + (1 + Math.floor(i / cols)) + ' 行 · 第 ' + (1 + i % cols) + ' 列'
-    $('ms-point').textContent = pos + '　·　点选格子对照数值'
+    $('ms-point').textContent = '第 1 头 · ' + pos + '　·　点选格子对照数值'
     readings.forEach((el,j) => { el.textContent = j === 2 ? fmt(maps[j][i]) : maps[j][i].toPrecision(9) })
     cells.forEach((cell,k) => cell.classList.toggle('chosen', k % maps[0].length === i))
   }

@@ -89,45 +89,37 @@
 
   <section hidden id="mindspore">
     <div class="hero">
-      <h1>MindSpore 算子验证</h1>
-      <div class="sample-bar">
-        <span id="ms-version" class="sample-chip mono">缩放点积注意力</span>
-        <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
+      <div>
+        <h1>华为昇思 MindSpore</h1>
+        <p class="lead">用昇思的 matmul、where 和 softmax 复现 PyTorch 的缩放点积注意力。</p>
       </div>
+      <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
     </div>
     <p id="ms-empty" class="lead">当前没有与模型匹配的实测报告。</p>
-    <div id="ms-panel" hidden>
-      <div class="stats stats-3">
-        <div class="stat"><span>验证通过</span><b id="ms-status"></b></div>
-        <div class="stat"><span>权重最大误差</span><b class="accent" id="ms-weight"></b></div>
-        <div class="stat"><span>输出最大误差</span><b id="ms-out"></b></div>
+    <article id="ms-panel" class="card" hidden>
+      <div class="card-head">
+        <h2>注意力权重对比</h2>
+        <span id="ms-status"></span>
       </div>
-      <article class="card">
-        <div class="att-toolbar">
-          <div class="tabs" role="group" id="ms-cases" aria-label="测试用例"></div>
-          <span id="ms-verdict"></span>
+      <div id="ms-example">
+        <div id="ms-maps"></div>
+        <div class="heat-meta">
+          <span class="legend">权重 0 <i class="scale"></i> 1</span>
+          <span class="legend">误差 0 <i class="scale"></i> <span id="ms-scale"></span></span>
         </div>
-        <div id="ms-example" hidden>
-          <div class="card-head">
-            <h2>交叉注意力</h2>
-            <span class="hint">解码第 9 步 · 末层 · 第 1 头</span>
-          </div>
-          <div id="ms-maps"></div>
-          <div class="heat-meta">
-            <span class="legend">权重 <i class="scale"></i> 1</span>
-            <span class="legend">误差 <i class="scale"></i> <span id="ms-scale"></span></span>
-          </div>
-          <div id="ms-point" class="hint"></div>
+        <div id="ms-point" class="hint"></div>
+      </div>
+      <div class="ms-findings">
+        <div>
+          <h2>数值对比</h2>
+          <p>对比全部 4 个头，权重最大绝对误差为 <b id="ms-weight"></b>，最终加权输出最大绝对误差为 <b id="ms-out"></b>。</p>
         </div>
-        <div id="ms-result" aria-live="polite"></div>
-        <details class="ms-details">
-          <summary>验证细节</summary>
-          <p id="ms-shape" class="mono"></p>
-          <p id="ms-check"></p>
-          <p id="ms-env"></p>
-        </details>
-      </article>
-    </div>
+        <div>
+          <h2>面向华为昇腾的迁移</h2>
+          <p>昇思原生算子支持对接昇腾。这里直接复用 PyTorch 导出的 Q、K、V，无需重训即可独立核对计算结果。昇腾设备性能尚未实测。</p>
+        </div>
+      </div>
+    </article>
     <div class="ms-links">
       <a class="link" href="https://github.com/flyfish062/transformerLab/actions">运行记录 ↗</a>
       <a class="link" hidden id="ms-json" href="comparison.json" download>下载实测报告 ↓</a>

@@ -491,8 +491,8 @@ select {
 /* MindSpore */
 #mindspore .ms-ok { color: var(--ok); }
 #mindspore .ms-fail { color: var(--err); }
-#ms-verdict b { font-size: 14px; font-weight: 500; }
-#ms-verdict b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 8px 2px 0; background: currentColor; border-radius: 50%; }
+#ms-status { font-size: 14px; font-weight: 500; }
+#ms-status::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 8px 2px 0; background: currentColor; border-radius: 50%; }
 #ms-example { border-bottom: 1px solid var(--border); padding-bottom: 22px; margin-bottom: 22px; }
 #ms-maps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); text-align: center; gap: 4%; max-width: 900px; margin: 0 auto; }
 #ms-maps > div { font-weight: 500; font-size: 15px; }
@@ -504,30 +504,19 @@ select {
 #ms-example .heat-meta { gap: 24px; flex-wrap: wrap; }
 #ms-example .legend:last-child .scale { background: linear-gradient(to right,#fdf8f2,#d97706); }
 #ms-point { text-align: center; margin-top: 10px; }
-#ms-result p, .ms-details { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
-.ms-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 20px 0; }
-.ms-grid > div { padding: 4px 12px; text-align: center; color: var(--ink-2); font-size: 13px; }
-.ms-grid > div + div { border-left: 1px solid var(--border); }
-.ms-grid strong { font-size: 15px; color: var(--ink); }
-.ms-grid code { display: block; margin: 2px 0 14px; color: var(--accent); }
-.ms-grid output { display: block; font: 600 20px/1.6 var(--font-mono); color: var(--ink); }
-.ms-details { border-top: 1px solid var(--border); padding-top: 18px; overflow-wrap: anywhere; }
-.ms-details summary { cursor: pointer; }
-.ms-details p { margin-top: 10px; }
+.ms-findings { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.ms-findings p { font-size: 15px; line-height: 1.85; color: var(--ink-2); margin-top: 8px; }
+.ms-findings b { font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
+.ms-findings code { color: var(--ink); font-size: 14px; }
+#ms-maps > div:nth-child(2) { color: var(--accent); font-weight: 600; }
+#ms-maps > div:first-child output { color: var(--ink); }
+#mindspore .card-head { flex-wrap: wrap; }
 .ms-links { display: flex; justify-content: flex-end; gap: 20px; margin-bottom: 20px; }
 @media (max-width: 850px) {
-  .nav .tabs a, #ms-cases .tab { padding: 6px 10px; }
-  #ms-cases .tab { font-size: 14px; }
+  .nav .tabs a { padding: 6px 10px; }
 }
 @media (max-width: 740px) {
-  #ms-cases { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); border-radius: 18px; }
-  #ms-cases .tab { padding: 6px 0; font-size: 13px; }
-  #mindspore .att-toolbar { gap: 8px; margin-bottom: 14px; padding-bottom: 10px; }
-  #ms-verdict { margin-left: auto; }
-  .ms-grid { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 22px; }
-  .ms-grid > div:nth-child(3) { border: 0; }
-  .ms-grid > div { padding: 0 4px; }
-  .ms-grid output { font-size: 17px; }
+  .ms-findings { grid-template-columns: 1fr; gap: 18px; }
   #ms-example .heat-meta { gap: 8px 16px; font-size: 12px; }
   #ms-example .scale { width: 52px; }
   #ms-maps { gap: 12px; }
@@ -540,11 +529,6 @@ select {
   .nav { height: auto; flex-direction: column; gap: 6px; padding: 8px 0; }
   .nav .tabs a { padding: 5px 2vw; font-size: 13px; }
   #mindspore .card-head, #compare-card .card-head { flex-wrap: wrap; }
-  #mindspore .stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  #mindspore .stat { padding: 14px 2px; text-align: center; border: 0; }
-  #mindspore .stat + .stat { border-left: 1px solid var(--border); }
-  #mindspore .stat span { font-size: 12px; }
-  #mindspore .stat b { font-size: clamp(14px,3.75vw,20px); }
 }
 @media (max-width: 510px) {
   #ms-maps { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px; }
