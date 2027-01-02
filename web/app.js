@@ -108,6 +108,8 @@ function renderCompare() {
   const fmt = n => n === 0 ? '0' : n.toExponential(2)
   const pass = a.cases.filter(v => v.ok).length
   $('compare-card').hidden = $('ms-panel').hidden = $('ms-json').hidden = false
+  $('ms-json').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(a, null, 2))
+  $('ms-json').download = 'comparison.json'
   $('compare').textContent = 'PyTorch 与华为昇思 MindSpore · 缩放点积注意力 · ' + pass + ' / 6 项通过'
   $('ms-empty').hidden = true
   $('ms-status').textContent = trained.ok ? '误差在允许范围内' : '未通过数值验证'
@@ -148,17 +150,9 @@ function renderCompare() {
 }
 renderCompare()
 
-const trainHistory = [
-  [1, 2.8562, 2.6058], [2, 2.5571, 2.3193], [3, 2.3544, 2.2234], [4, 2.2356, 2.0959],
-  [5, 2.1202, 1.9608], [6, 2.0101, 1.8522], [7, 1.9173, 1.7519], [8, 1.8290, 1.6689],
-  [9, 1.7403, 1.5245], [10, 1.6414, 1.3583], [11, 1.5324, 1.1765], [12, 1.4123, 0.9859],
-  [13, 1.2866, 0.7616], [14, 1.1139, 0.5125], [15, 0.9184, 0.3110], [16, 0.7499, 0.1576],
-  [17, 0.5885, 0.0997], [18, 0.4536, 0.0500], [19, 0.3439, 0.0426], [20, 0.2880, 0.0128]
-]
-
-const trainSeq = [3, 8, 2, 5, 7, 4, 9, 6, 2]
-const trainShift = [0.94, 1.06, 0.91, 1.08, 1.02, 0.96, 1.05, 0.92, 1.06]
-const trainWrongGuess = [6, 2, 8, 9, 5, 7, 4, 2, 6]
+const trainHistory = model.history
+const trainSeq = model.trace.x
+const lossScale = Math.max(...model.trace.epochs.flatMap(row => row.loss))
 let trainEpoch = 14, trainPos = 4, trainTimer
 
 const stopTrain = () => {
@@ -168,29 +162,26 @@ const stopTrain = () => {
 
 function renderTrain() {
   const [ep, trn, val] = trainHistory[trainEpoch - 1]
-  $('train-readout').textContent = '第 ' + ep + ' / 20 轮'
+  $('train-readout').textContent = '第 ' + ep + ' 轮 · 训练 ' + trn.toFixed(4) + ' · 验证 ' + val.toFixed(4)
 
-  // Per-position visual Loss & Prediction for trainSeq at current epoch
+  const trace = model.trace.epochs[trainEpoch - 1]
   const items = trainSeq.map((tgt, i) => {
-    const loss = val * trainShift[i]
-    const p = Math.exp(-loss)
-    const ok = p >= 0.45
-    const pred = ok ? tgt : trainWrongGuess[i]
+    const pred = trace.pred[i]
     return {
       inp: i === 0 ? 'S' : trainSeq[i - 1],
       tgt,
       pred,
-      p,
-      loss,
-      ok
+      p: trace.confidence[i],
+      loss: trace.loss[i],
+      ok: pred === tgt
     }
   })
 
   const cur = items[trainPos]
   const meanLoss = items.reduce((s, v) => s + v.loss, 0) / items.length
   const high = cur.loss > 1
-  const lossBarPct = Math.min(100, Math.max(8, (cur.loss / 2.9) * 100)).toFixed(0)
-  const meanBarPct = Math.min(100, Math.max(6, (meanLoss / 2.9) * 100)).toFixed(0)
+  const lossBarPct = cur.loss / lossScale * 100
+  const meanBarPct = meanLoss / lossScale * 100
 
 
   const inpRow = '<div class="t-row"><span class="t-label">前缀输入</span>' +
@@ -198,12 +189,12 @@ function renderTrain() {
   const tgtRow = '<div class="t-row"><span class="t-label">目标答案</span>' +
     items.map((it, i) => '<div class="t-cell tgt' + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '">' + it.tgt + '</div>').join('') + '</div>'
   const predRow = '<div class="t-row"><span class="t-label">模型预测</span>' +
-    items.map((it, i) => '<div class="t-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span>' + it.pred + '</span><span class="conf"><i style="width:' + Math.max(10, Math.round(it.p * 100)) + '%"></i></span></div>').join('') + '</div>'
+    items.map((it, i) => '<div class="t-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '" title="预测概率 ' + pct(it.p) + '"><span>' + it.pred + '</span><span class="conf"><i style="width:' + pct(it.p) + '"></i></span></div>').join('') + '</div>'
   const arrowsRow = '<div class="t-arrows"><span></span>' +
     items.map((_, i) => '<span class="' + (i === trainPos ? 'active' : '') + '">↓</span>').join('') + '</div>'
   const lossRow = '<div class="t-row"><span class="t-label">每位误差</span>' +
     items.map((it, i) => {
-      const h = Math.min(100, Math.max(10, (it.loss / 2.9) * 100)).toFixed(0)
+      const h = it.loss / lossScale * 100
       return '<div class="t-cell loss-cell ' + (it.ok ? 'ok' : 'err') + (i === trainPos ? ' active' : '') + '" data-pos="' + i + '"><span class="loss-meter"><i style="height:' + h + '%"></i></span></div>'
     }).join('') + '</div>'
 
@@ -317,7 +308,7 @@ function bars(p, names) {
   return p.map((v, i) =>
     '<div class="bars' + (v === peak && v > 0 ? ' top' : '') + '">' +
       '<span>' + names[i] + '</span>' +
-      '<div><i style="width:' + (v * 100) + '%"></i></div>' +
+      '<div><i style="width:' + (v * 100) + '%"></i></div><em>' + pct(v) + '</em>' +
     '</div>'
   ).join('')
 }
@@ -443,6 +434,14 @@ $('seq').onkeydown = e => { if (e.key === 'Enter') $('run').click() }
 $('clear').onclick = () => setInput('')
 $('random').onclick = () => setInput(list(9).map(() => 1 + Math.floor(Math.random() * 10)).join(' '))
 $('example').onclick = () => setInput(defaultSeq)
+$('failure').hidden = !model.failure
+$('failure').onclick = () => {
+  setInput(model.failure.join(' '))
+  if (!data) return
+  step = data.y.length
+  focusStep = data.y.findIndex((v, i) => v !== data.x[i]) + 1 || step
+  draw()
+}
 $('run').onclick = () => { stop(); if (ready()) { step = 9; focusStep = 9; draw() } }
 $('reset').onclick = () => { stop(); if (ready()) { step = 0; focusStep = 0; draw() } }
 $('next').onclick = () => { stop(); if (ready()) { step = Math.min(step + 1, 9); focusStep = step; draw() } }
@@ -464,7 +463,10 @@ $('view').onclick = () => {
   if (ready()) {
     const active = focusStep > 0 && focusStep <= step ? focusStep : step
     selected = Math.max(0, active - 1)
-    location.hash = 'attention'
+    $('type').value = 'cross'
+    $('layer').value = String(c.N - 1)
+    $('head').value = 'avg'
+    location.hash = '#attention'
   }
 }
 
@@ -486,6 +488,7 @@ function heat() {
   const prefix = labels(y.slice(0, -1))
   const q = t === 'enc' ? src : prefix
   const k = t === 'dec' ? prefix : src
+  const position = (j, v) => j === 0 ? '起始符 S' : '第 ' + j + ' 位（数字 ' + v + '）'
   const grid = $('heat')
 
   document.querySelectorAll('#att-tabs [data-t]').forEach(btn => {
@@ -503,10 +506,10 @@ function heat() {
     grid.querySelectorAll('button').forEach(el => el.classList.toggle('selected', +el.dataset.r === i))
     const valid = list(k.length).filter(j => !(t === 'dec' && j > i))
     const bestJ = valid.reduce((a, b) => (m[i][b] > m[i][a] ? b : a), valid[0])
-    const modeNote = { cross: '跨层对齐', dec: '屏蔽未来位', enc: '双向全局' }[t]
+    const modeNote = { cross: '输入与输出对齐', dec: '屏蔽未来位置', enc: '双向关注' }[t]
     $('att-stats').innerHTML = [
-      [t === 'enc' ? '当前位置' : '当前预测', t === 'enc' ? q[i] : String(y[i]), false],
-      ['最关注位', k[bestJ], true],
+      [t === 'enc' ? '当前位置' : '当前预测', t === 'enc' ? position(i, q[i]) : position(i + 1, y[i]), false],
+      [t === 'dec' ? '最关注的前缀位置' : '最关注的输入位置', position(bestJ, k[bestJ]), true],
       ['注意力机制', modeNote, false]
     ].map(([a, b, acc]) => '<div class="stat"><span>' + a + '</span><b' + (acc ? ' class="accent"' : '') + '>' + b + '</b></div>').join('')
   }
@@ -518,7 +521,8 @@ function heat() {
       const masked = t === 'dec' && j > i
       el.dataset.r = i
       el.dataset.c = j
-      el.title = q[i] + ' → ' + k[j] + (masked ? ' · 屏蔽' : '')
+      el.title = (t === 'enc' ? position(i, q[i]) : '第 ' + (i + 1) + ' 步') +
+        ' → ' + position(j, k[j]) + (masked ? ' · 已屏蔽' : ' · 权重 ' + pct(v))
       el.setAttribute('aria-label', el.title)
       if (masked) {
         el.className = 'mask'
@@ -547,7 +551,7 @@ $('att-tabs').onclick = e => {
 }
 
 for (const id of ['type', 'layer', 'head', 'values']) {
-  $(id).onchange = () => { selected = 0; heat() }
+  $(id).onchange = () => { if (id === 'type') selected = 0; heat() }
 }
 
 function route() {
@@ -555,7 +559,7 @@ function route() {
   stopTrain()
   const id = ['train', 'infer', 'attention', 'mindspore'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
   if (id === 'attention' && !ready()) {
-    location.hash = 'infer'
+    location.hash = '#infer'
     return
   }
   document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== id)

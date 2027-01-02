@@ -93,7 +93,7 @@
         <h1>华为昇思 MindSpore</h1>
         <p class="lead">本例中，PyTorch 选出要屏蔽的位置，MindSpore 选出要保留的位置。两组标记互补，最终权重相同。</p>
       </div>
-      <a class="link" href="https://github.com/flyfish062/transformerLab/blob/main/compare.py">查看实现 ↗</a>
+      <a class="link" href="https://github.com/flyfish062/transformer-lab/blob/main/compare.py">查看实现 ↗</a>
     </div>
     <article class="card" id="mask-demo">
       <div class="card-head">
@@ -142,7 +142,7 @@
       </div>
     </article>
     <div class="ms-links">
-      <a class="link" href="https://github.com/flyfish062/transformerLab/actions">运行记录 ↗</a>
+      <a class="link" href="https://github.com/flyfish062/transformer-lab/actions">运行记录 ↗</a>
       <a class="link" hidden id="ms-json" href="comparison.json" download>下载实测报告 ↓</a>
     </div>
   </section>
@@ -155,7 +155,7 @@
 
     <article class="card">
       <div class="card-head chart-head">
-        <h2>损失计算示意</h2>
+        <h2>逐位预测与损失</h2>
         <div id="bp-stages" class="btn-group">
           <button type="button" class="btn ghost" data-ep="1">初期 · Ep 1</button>
           <button type="button" class="btn ghost" data-ep="14">收敛中 · Ep 14</button>
@@ -163,6 +163,7 @@
           <button type="button" id="train-play" class="btn">播放演进</button>
         </div>
       </div>
+      <p class="hint train-note">每轮结束后，用同一条样本的正确前缀预测下一位。下方曲线展示整轮平均损失。</p>
       <div id="backprop"></div>
     </article>
 
@@ -197,6 +198,7 @@
 
       <div class="presets">
         <button type="button" id="example" class="btn ghost">示例</button>
+        <button type="button" id="failure" class="btn ghost">易错样本</button>
         <button type="button" id="random" class="btn ghost">随机</button>
         <button type="button" id="clear" class="btn ghost">清空</button>
       </div>
@@ -268,11 +270,13 @@
 </main>
 
 <footer class="footer">
-  <a href="https://github.com/flyfish062/Deep-learning" target="_blank" rel="noreferrer">GitHub ↗</a>
-  <a href="ModelArts_Transformer.ipynb" download>Notebook ↓</a>
+  <a href="https://github.com/flyfish062/transformer-lab" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <a href="https://github.com/flyfish062/Deep-learning/blob/7ce6265a7a5475c533bacbb118c771f9bdddb66c/transformer_ZeroToDone.ipynb" target="_blank" rel="noreferrer">原始实现 ↗</a>
+  <a id="notebook" href="ModelArts_Transformer.ipynb" download="ModelArts_Transformer.ipynb">Notebook ↓</a>
 </footer>
 
-<script src="model.js"></script>
+<script src="notebook.js"></script>
+<script src="model.js?v=2"></script>
 <script src="comparison.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>

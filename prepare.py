@@ -35,7 +35,13 @@ def prepare(m,info):
     files['metadata']=json.dumps(dict(names=names,id=info['id'],torch=info['torch'],device='CPU',
         input=s['x'],generated=s['y'],source='decoder.layers.1.src_attn / step 9 / heads 1–4'))
     np.savez(R/'inputs.npz',**files)
-    (W/'comparison.js').write_text('globalThis.comparison=null','utf8')
+    # 可复用同一份模型、同一批输入的历史验证结果。换模型后不能展示旧报告。
+    path=R/'comparison.json'
+    report=json.loads(path.read_text('utf8')) if path.is_file() else {}
+    metadata=json.loads(files['metadata'])
+    if not all(report.get(k)==v for k,v in metadata.items()):
+        report=None
+    save(W/'comparison.js',report,'globalThis.comparison=')
 
 if __name__=='__main__':
     m=build()

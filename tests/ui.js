@@ -26,8 +26,36 @@ const click=k=>elements[k].click(), state=s=>vm.runInContext(s,ctx)
 click('random');click('next');assert.equal(state('step'),1)
 click('play');tick();click('pause');assert.equal(state('step'),2);assert.equal(tick,null)
 click('reset');assert.equal(state('step'),0)
-elements.seq.value='9 10 1 5 6 9 7 7 2';elements.seq.oninput();click('run');assert.match(elements.tokens.html,/存在错误/)
+assert.equal(state('trainHistory.length'),20)
+assert.equal(state('model.trace.epochs.length'),20)
+click('train-play')
+for(let i=1;i<=20;i++){
+  if(i>1)tick()
+  assert.equal(state('trainEpoch'),i)
+  assert.ok(elements.backprop.html.includes(state('model.trace.epochs[trainEpoch-1].loss[trainPos].toFixed(3)')))
+}
+assert.equal(tick,null)
+if(state('model.failure')){
+  click('failure')
+  assert.match(elements.tokens.html,/存在错误/)
+  assert.equal(state('focusStep'),state('data.y.findIndex((v,i)=>v!==data.x[i])+1'))
+  assert.ok(elements.prob.html.includes('%</em>'))
+}else{
+  assert.equal(elements.failure.hidden,true)
+  click('example');click('run')
+}
+const active=state('focusStep')
 click('view');ctx.window.onhashchange()
+assert.equal(state('selected'),active-1)
+assert.match(elements['att-stats'].html,/第 \d+ 位（数字 \d+）/)
+elements.values.checked=true;elements.values.onchange()
+assert.equal(state('selected'),active-1)
+if(state('comparison && comparison.id===model.info.id')){
+  assert.equal(elements['ms-json'].download,'comparison.json')
+  const report=JSON.parse(decodeURIComponent(elements['ms-json'].href.split(',')[1]))
+  assert.equal(report.id,state('model.info.id'))
+  assert.equal(report.cases.filter(item=>item.ok).length,6)
+}
 for(const [t,size] of [['cross',90],['dec',81],['enc',100]]){
   elements.type.value=t
   for(const l of ['0','1'])for(const h of ['avg','0','1','2','3']){

@@ -1,7 +1,7 @@
 from pathlib import Path
 import nbformat as nb
 from nbformat.v4 import new_notebook,new_markdown_cell,new_code_cell
-import shutil
+import shutil, base64
 
 doc=new_notebook()
 def add(title,src):
@@ -28,7 +28,7 @@ for i,title in enumerate(['模块复制与因果掩码',r'缩放点积注意力�
     add(f'## {i+2}　{title}',s[ix[i]:ix[i+1]])
 add('## 12　构建模型\n0 用于填充，位置 0 的 1 表示开始，其余 1 为有效数据。',"""model=build()
 print(sum(p.numel() for p in model.parameters()),'parameters')""")
-add('## 13　训练、保存与重新加载\n输出轮次、训练损失和验证损失。', 'def train'+lab.split('def train')[1].split('@torch.inference_mode')[0]+'\nmodel=train(model)')
+add('## 13　训练、保存与重新加载\n输出轮次、训练损失和验证损失。每轮结束后，记录固定样本在正确前缀下的预测、置信度与逐位交叉熵。', 'def train'+lab.split('def train')[1].split('@torch.inference_mode')[0]+'\nmodel=train(model)')
 add('## 14　独立评估与网页导出\n逐步贪心解码。最后一次前向包含真实生成的前八位与起始符，恰好对应九个预测位置。', '@torch.inference_mode'+lab.split('@torch.inference_mode')[1]+"""
 stats=evaluate(model)
 info=export(model,stats)
@@ -62,10 +62,12 @@ import importlib.util
 if importlib.util.find_spec('mindspore'):
     compare()
 else:
-    print('MindSpore 未安装，尚未验证。已生成 results/inputs.npz')""")
+    print('本内核未运行 MindSpore。已生成 results/inputs.npz，下一格检查是否有匹配的历史结果。')""")
 add('## 18　离线验证结果\n真实交叉注意力第 2 层第 1 头。前两图使用相同色标。',"""path=R/'comparison.json'
 report=json.loads(path.read_text('utf8')) if path.exists() else {}
-if report.get('id')==info['id']:
+with np.load(R/'inputs.npz',allow_pickle=False) as inputs:
+    metadata=json.loads(str(inputs['metadata']))
+if all(report.get(k)==v for k,v in metadata.items()):
     save(W/'comparison.js',report,'globalThis.comparison=')
     print({k:v for k,v in report.items() if k!='maps'})
     fig,axes=plt.subplots(1,3,figsize=(14,4),layout='constrained')
@@ -82,8 +84,15 @@ if (W/'index.html').exists():
     display(FileLink('web/index.html'),FileLink('web.zip'))
 else:
     print('上传项目包的 web 文件夹即可打开完整网页。')""")
+for i,cell in enumerate(doc.cells):
+    cell.id=f'lab-{i:02}'
 nb.write(doc,'ModelArts_Transformer.ipynb')
 shutil.copyfile('ModelArts_Transformer.ipynb','web/ModelArts_Transformer.ipynb')
+# file:// 下浏览器可能忽略相邻文件的 download 属性。
+payload=base64.b64encode(Path('ModelArts_Transformer.ipynb').read_bytes()).decode('ascii')
+Path('web/notebook.js').write_text(
+    "if(location.protocol==='file:')document.getElementById('notebook').href="
+    "'data:application/octet-stream;base64,"+payload+"'",'ascii')
 if __name__=='__main__' and '--run' in __import__('sys').argv:
     from nbclient import NotebookClient
     NotebookClient(doc,timeout=240,kernel_name='python3').execute()

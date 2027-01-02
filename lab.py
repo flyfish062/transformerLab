@@ -26,15 +26,25 @@ def train(m):
             x=b.src.to(device)
             yield Batch(x,x)
     history=[]
+    # 每轮用同一条真值前缀做教师强制评估，不消耗训练随机数。
+    example=[3,8,2,5,7,4,9,6,2]
+    seq=torch.tensor([[1,*example]],device=device)
+    probe=Batch(seq,seq)
+    trace=[]
     for epoch in range(20):
         m.train()
         a=run_epoch(batches(20),m,loss,opt,sched)[0]
         with torch.no_grad():
             m.eval()
             b=run_epoch(batches(5),m,loss,opt,sched,'eval')[0]
+            logp=m.generator(m(probe.src,probe.tgt,probe.src_mask,probe.tgt_mask))[0]
+            best,pred=logp.max(dim=-1)
+            nll=-logp.gather(1,probe.tgt_y[0,:,None]).squeeze(1)
+            trace.append(dict(pred=pred.tolist(),confidence=best.exp().tolist(),loss=nll.tolist()))
         history.append([epoch+1,float(a),float(b)])
         print(epoch+1,round(float(a),5),round(float(b),5))
     save(R/'loss.json',history)
+    save(R/'trace.json',dict(x=example,epochs=trace))
     torch.save(m.state_dict(),R/'transformer.pth')
     restored=build()
     restored.load_state_dict(torch.load(R/'transformer.pth',map_location=device,weights_only=True))
@@ -88,7 +98,11 @@ def export(m,stats):
         python=platform.python_version(),torch=str(torch.__version__),numpy=np.__version__,
         cloud_hint=any(k.startswith('MA_') for k in os.environ),stats=stats)
     save(R/'config.json',info)
-    save(W/'model.js',dict(info=info,weights=weights),'globalThis.model=')
+    def read(name):
+        return json.loads((R/name).read_text('utf8'))
+    failures=read('failures.json')
+    save(W/'model.js',dict(info=info,weights=weights,history=read('loss.json'),
+        trace=read('trace.json'),failure=failures[0]['x'] if failures else None),'globalThis.model=')
     return info
 
 if __name__=='__main__':

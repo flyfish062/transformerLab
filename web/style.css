@@ -22,6 +22,8 @@
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
+[hidden] { display: none !important; }
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -863,7 +865,8 @@ select {
 
 .bars {
   display: grid;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 30px 1fr 72px;
+  font-variant-numeric: tabular-nums;
   gap: 14px;
   align-items: center;
   margin: 11px 0;
@@ -1372,6 +1375,7 @@ select {
 /* Footer */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 20px;
@@ -1386,6 +1390,31 @@ select {
 
 .footer a:hover {
   color: var(--ink);
+}
+
+.train-note { margin: -6px 0 18px; }
+#att-stats b { font: 600 clamp(15px, 1.65vw, 20px)/1.45 var(--font-sans, sans-serif); }
+#att-stats .stat { border-bottom: 0; }
+@media (max-width: 700px) {
+  .att-more { margin-left: auto; }
+  .att-more-pop { flex-wrap: wrap; width: min(310px, calc(100vw - 76px)); }
+  .att-more-pop select, .att-more-pop label { flex: 1; justify-content: center; }
+  #att-tabs { width: 100%; border-radius: 16px; }
+  #att-tabs .tab { flex: 1; font-size: 13px; padding: 7px 3px; border-radius: 12px; text-wrap: balance; }
+  #att-stats { grid-template-columns: 1fr; }
+  #att-stats .stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-right: 0;
+  }
+  #att-stats .stat + .stat { border-top: 1px solid var(--border); }
+  #att-stats span { margin: 0; }
+  #train-readout { font-size: 12px; }
+  .presets { gap: 4px; }
+  .presets .btn { padding-inline: 9px; }
 }
 
 /* Responsive */
@@ -1453,7 +1482,7 @@ select {
     gap: 4px;
   }
   .t-label {
-    font-size: 12px;
+    font-size: 11px;
   }
   .t-cell {
     height: 46px;
@@ -1461,8 +1490,12 @@ select {
   }
   .t-cell.loss-cell {
     height: 36px;
+    padding: 5px 2px;
     font-size: 12px;
   }
+  .t-cell .conf { left: 3px; right: 3px; }
+  .tile .conf { left: 3px; right: 3px; }
+  .tile { min-width: 0; }
   .t-cell .sub {
     display: none;
   }
@@ -1490,9 +1523,12 @@ select {
     display: none;
   }
   #heat {
-    font-size: clamp(9.5px, 2.6vw, 13px);
+    font-size: clamp(8px, 2.5vw, 13px);
     gap: 2px;
   }
+  #heat .axis, #heat .row-axis { font-size: 13px; }
+  #heat button { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  #heat .row-axis { padding-right: 4px; }
   .input-bar {
     flex-wrap: wrap;
   }
